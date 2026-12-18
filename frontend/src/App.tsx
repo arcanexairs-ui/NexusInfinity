@@ -4,7 +4,7 @@ const WorkspaceView = lazy(() => import('./WorkspaceView'));
 import { OrbitControls, Stars, Float, Icosahedron, Sphere, Line } from '@react-three/drei';
 import { Activity, Cpu, Radio, Network, Gauge, Boxes, Zap, Search, Bell, Play, Pause, RotateCcw, ChevronRight, Signal, Server, Waves, ShieldCheck, AlertTriangle, Power } from 'lucide-react';
 
-type Device = { device_id: string; name: string; device_type: string; status: string; location: string; telemetry: Record<string, number>; health_score: number };
+type Device = { device_id: string; name: string; device_type: string; status: string; location: string; telemetry: Record<string, number>; health_score: number; dependency_state?: string; upstream_dependencies?: string[] };
 type Overview = { device_count: number; online: number; offline: number; events_per_second: number; anomaly_count: number; simulation_running: boolean; scenario?: string };
 
 const API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
