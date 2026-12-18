@@ -259,6 +259,8 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
   const [samples, setSamples] = useState<Sample[]>([]);
   const [rules, setRules] = useState<Rule[]>([]);
   const [maintenance, setMaintenance] = useState<MaintenanceItem[]>([]);
+  const [edgeDevices, setEdgeDevices] = useState<Device[]>([]);
+  const [aggregationMode, setAggregationMode] = useState('average');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [deviceName, setDeviceName] = useState('New virtual sensor');
@@ -317,6 +319,28 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
   const filteredRegistry = useMemo(() => registryItems.filter(d => (d.name + d.device_id + d.device_type + d.location).toLowerCase().includes(registryFilter.toLowerCase())), [registryItems, registryFilter]);
   const visibleRegistry = filteredRegistry.slice(registryPage * 100, (registryPage + 1) * 100);
   const registryPages = Math.max(1, Math.ceil(filteredRegistry.length / 100));
+  const gatewaySummary = useMemo(() => {
+    const groups = new Map<string, Device[]>();
+    edgeDevices.forEach(device => {
+      const rows = groups.get(device.location) || [];
+      rows.push(device);
+      groups.set(device.location, rows);
+    });
+    return [...groups.entries()].map(([location, rows]) => {
+      const metrics = new Map<string, number[]>();
+      rows.forEach(device => Object.entries(device.telemetry).forEach(([metric, value]) => {
+        const values = metrics.get(metric) || [];
+        values.push(value);
+        metrics.set(metric, values);
+      }));
+      const aggregate = Object.fromEntries([...metrics.entries()].map(([metric, values]) => {
+        const value = aggregationMode === 'min' ? Math.min(...values) : aggregationMode === 'max' ? Math.max(...values) : values.reduce((sum, item) => sum + item, 0) / values.length;
+        return [metric, value];
+      }));
+      return { location, devices: rows.length, online: rows.filter(d => d.status === 'online').length, offline: rows.filter(d => d.status !== 'online').length, aggregate };
+    }).sort((a,b) => b.devices-a.devices);
+  }, [edgeDevices, aggregationMode]);
+
   const latestSamples = useMemo(() => samples.slice(-80), [samples]);
   const chartPoints = useMemo(() => {
     if (!latestSamples.length) return '';
@@ -425,6 +449,8 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
   const hasDedicatedScene = ['Industrial Twin','Smart City','Energy Grid','Water Systems','Agriculture','Smart Buildings','Transportation','Universe Explorer'].includes(active);
   const heading = <><div className="module-intro"><div className="eyebrow">NEXUS WORKSPACE / LIVE SHARED DATA</div><h2>{active}</h2><p>{descriptions[active] || 'A specialized environment connected to the NEXUS shared infrastructure model.'}</p></div>{!hasDedicatedScene && <section className="panel mini-graph-panel"><div className="panel-head"><div><span className="eyebrow">SPATIAL GRAPH / SHARED ASSET MODEL</span><h2>Live infrastructure topology</h2></div><span className="panel-tag">INTERACTIVE 3D</span></div><div className="mini-graph-scene"><GraphMiniScene graph={graph} selected={selectedAsset} onSelect={setSelectedAsset}/><div className="scene-overlay top-left"><span>{graph.nodes.length} GRAPH NODES / {graph.edges.length} EDGES</span><small>RENDERING UP TO 120 NODES · CLICK · ORBIT · ZOOM</small></div>{selectedAsset && <div className="scene-selection"><span>SELECTED NODE</span><b>{graph.nodes.find(n=>n.id===selectedAsset)?.label || selectedAsset}</b><button onClick={()=>setSelectedAsset(null)}>CLEAR</button></div>}</div></section>}</>;
   const feedback = notice && <div className="module-notice">{notice}</div>;
+
+  if (active === 'Edge Computing') return <>{heading}<div className="module-grid"><section className="panel module-panel"><div className="panel-head"><h2>Virtual edge gateway fabric</h2><Server size={18}/></div><div className="big-number">{gatewaySummary.length}<small>SIMULATED EDGE GATEWAYS BY LOCATION</small></div><div className="module-stats"><span>Devices aggregated <b>{edgeDevices.length}</b></span><span>Online <b>{edgeDevices.filter(d=>d.status==='online').length}</b></span><span>Offline / maintenance <b>{edgeDevices.filter(d=>d.status!=='online').length}</b></span></div></section><section className="panel module-panel"><div className="panel-head"><h2>Edge aggregation policy</h2><Workflow size={18}/></div><div className="module-form"><label>AGGREGATION FUNCTION<select value={aggregationMode} onChange={e=>setAggregationMode(e.target.value)}><option value="average">Arithmetic mean</option><option value="min">Minimum</option><option value="max">Maximum</option></select></label><p className="module-copy">The client groups the first 1,000 loaded virtual devices by site and computes a location-level metric summary. This is an interactive edge-processing demonstration, not a deployed gateway.</p></div></section></div><section className="panel module-panel"><div className="panel-head"><h2>Gateway aggregation table</h2><button className="button subtle" onClick={()=>runAction(async()=>{const r=await fetch(api+'/api/v1/devices?limit=1000');setEdgeDevices((await r.json()).items||[]);})}><RefreshCw size={14}/> Refresh edge snapshot</button></div><div className="table-wrap"><table><thead><tr><th>VIRTUAL GATEWAY</th><th>DEVICES</th><th>ONLINE</th><th>DEGRADED</th><th>AGGREGATED TELEMETRY</th></tr></thead><tbody>{gatewaySummary.map(row=><tr key={row.location}><td><b>{row.location} EDGE NODE</b><small>LOCAL AGGREGATION ZONE</small></td><td>{row.devices}</td><td>{row.online}</td><td>{row.offline}</td><td className="mono">{Object.entries(row.aggregate).map(([metric,value])=>metric+' '+value.toFixed(2)).join(' · ')}</td></tr>)}</tbody></table></div></section>{feedback}</>;
 
   if (active === 'Infrastructure Simulator') return <>{heading}<div className="module-grid"><section className="panel module-panel"><div className="panel-head"><h2>Scenario control plane</h2><Workflow size={18}/></div><div className="scenario-control simulator-scenarios"><span>ACTIVE SIMULATION PROFILE</span><div>{[['normal','NORMAL'],['anomaly_burst','ANOMALY BURST'],['partial_outage','PARTIAL OUTAGE']].map(([key,label]) => <button key={key} className={scenario===key?'scenario-button selected':'scenario-button'} onClick={()=>updateScenario(key)} disabled={busy}>{label}</button>)}</div></div><div className="module-form"><button className="button primary" onClick={toggleRuntime} disabled={busy}><Play size={15}/>{runtime.simulation_running?'Stop simulation':'Start simulation'}</button><button className="button outline" onClick={seedFleet} disabled={busy}><Plus size={15}/> Add 500 virtual devices</button></div></section><section className="panel module-panel"><div className="panel-head"><h2>Runtime envelope</h2><Gauge size={18}/></div><div className="big-number">{Number(runtime.device_count||0).toLocaleString()}<small>REGISTERED VIRTUAL DEVICES</small></div><div className="module-stats"><span>Online <b>{String(runtime.online||0)}</b></span><span>Offline <b>{String(runtime.offline||0)}</b></span><span>Events/s <b>{String(runtime.events_per_second||0)}</b></span></div><p className="module-copy">Scenario changes affect only the virtual simulator. No physical equipment is addressed.</p></section></div>{feedback}</>;
 
