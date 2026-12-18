@@ -22,6 +22,9 @@
 - [x] Anomaly Lab: inject synthetic outliers and inspect event stream
 - [x] Rolling median absolute deviation anomaly detector with per-device windows
 - [x] Explainable condition-based maintenance risk scoring API and workspace
+- [x] Environmental Lab descriptive statistics and Data Science Lab feature matrix
+- [x] Reliability Lab availability/health ranking and Security Observatory audit view
+- [x] Digital Twin Studio shared-asset inspector and virtual state controls
 - [x] Automation Studio: threshold rules and virtual actions
 - [x] Dataset Generator: download synthetic CSV telemetry datasets
 - [x] Performance Lab: browser microbenchmark and reproducible backend CLI benchmark
@@ -55,7 +58,7 @@
 - [ ] Typed site/zone/gateway/asset graph nodes and richer edge semantics
 - [ ] Calibrated domain physics for Energy Grid, Agriculture and Water Systems; current scenes are topology/telemetry visualizations
 - [ ] Transport, Smart Building and Environmental Lab 3D twins
-- [ ] Dedicated domain workflows and physics for Smart Buildings, Transportation, Environmental Lab and Edge Computing
+- [ ] Dedicated domain physics for Smart Buildings, Transportation and Environmental Lab; current scenes and statistics use synthetic telemetry
 - [ ] Expand remaining workspace-specific controls and data interactions
 - [ ] WebGL instancing, LOD, frustum culling and measured 10k+ node rendering
 - [ ] Accessibility, responsive/mobile 3D fallbacks and browser E2E tests
