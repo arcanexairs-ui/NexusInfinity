@@ -33,6 +33,19 @@ services:
     depends_on:
       - api
 
+  nodered:
+    image: nodered/node-red:4.0.9
+    profiles: ["integration"]
+    ports:
+      - "127.0.0.1:1880:1880"
+    environment:
+      TZ: Asia/Kolkata
+    volumes:
+      - nodered_data:/data
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+
   influxdb:
     image: influxdb:2.7
     profiles: ["observability"]
@@ -75,3 +88,4 @@ volumes:
   influxdb_config:
   grafana_data:
   nexus_data:
+  nodered_data:
