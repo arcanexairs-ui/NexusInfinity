@@ -161,7 +161,7 @@ function FarmScene({ devices, selected, onSelect }: { devices: Device[]; selecte
     {visible.map((device,i)=>{
       const p=positions[i],color=device.status==='online'?'#6de5a4':device.status==='maintenance'?'#b28aff':'#ffad75',active=selected===device.device_id;
       return <group key={device.device_id} position={p}>
-        <mesh position={[0,.12,0]} onClick={event=>{event.stopPropagation();onSelect(device.device_id);}}><boxGeometry args={[1.65,.18,1.55]}/><meshStandardMaterial color={active?'#345e4a':'#203d31'} emissive={color} emissiveIntensity={active?.45:.12}/></mesh>
+        <mesh position={[0,.12,0]} onClick={event=>{event.stopPropagation();onSelect(device.device_id);}}><boxGeometry args={[1.65,.18,1.55]}/><meshStandardMaterial color={active?'#345e4a':'#203d31'} emissive={color} emissiveIntensity={active ? 0.45 : 0.12}/></mesh>
         {[[-.45,.55,-.35],[.35,.48,.28],[.0,.62,.0]].map((q,j)=><group key={j} position={q as [number,number,number]}><mesh><cylinderGeometry args={[.035,.055,.65,7]}/><meshStandardMaterial color="#4d9565"/></mesh><mesh position={[0,.28,0]}><sphereGeometry args={[.19,10,10]}/><meshStandardMaterial color={j===1?'#66b875':'#3f9b64'} roughness={.9}/></mesh></group>)}
         <mesh position={[.62,.35,-.55]}><cylinderGeometry args={[.045,.045,.7,8]}/><meshStandardMaterial color="#a4c2d0"/></mesh>
         <mesh position={[.62,.72,-.55]}><sphereGeometry args={[.075,10,10]}/><meshBasicMaterial color={color}/></mesh>
