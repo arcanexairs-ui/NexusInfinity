@@ -30,7 +30,7 @@ def build_maintenance_insights(engine: Any, limit: int = 100) -> list[dict[str, 
         risk = max(0.0, 100.0 - float(device["health_score"])) * 0.55
         risk += min(40.0, anomaly_count * 8.0)
         if device["status"] == "offline":
-            risk += 30.0
+            risk += 40.0
         elif device["status"] == "maintenance":
             risk += 12.0
         meta = device.get("telemetry_meta", {})
