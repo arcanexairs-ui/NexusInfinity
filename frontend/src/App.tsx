@@ -12,7 +12,7 @@ const workspaces = [
 ];
 
 function WorldScene({ devices }: { devices: Device[] }) {
-  const points = useMemo(() => devices.slice(0, 90).map((d, i) => {
+  const points = useMemo(() => devices.slice(0, 90).map((_, i) => {
     const a = i * 2.39996, r = 1.4 + (i % 9) * 0.34;
     return [Math.cos(a) * r, Math.sin(i * 1.7) * 1.15, Math.sin(a) * r] as [number, number, number];
   }), [devices]);
