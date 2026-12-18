@@ -27,6 +27,7 @@ class SimulationEngine:
 
     def __init__(self) -> None:
         self.devices: dict[str, dict[str, Any]] = {}
+        self._dependents: dict[str, set[str]] = defaultdict(set)
         self.max_devices = 20000
         self.events: deque[dict[str, Any]] = deque(maxlen=2000)
         self.history: deque[dict[str, Any]] = deque(maxlen=20000)
