@@ -98,7 +98,10 @@ def test_optional_messaging_and_storage_status_endpoints():
     with TestClient(app) as client:
         mqtt = client.get("/api/v1/messaging/mqtt")
         influx = client.get("/api/v1/storage/influxdb")
+        sqlite = client.get("/api/v1/storage/sqlite")
         assert mqtt.status_code == 200
         assert influx.status_code == 200
+        assert sqlite.status_code == 200
         assert mqtt.json()["enabled"] is False
         assert influx.json()["enabled"] is False
+        assert sqlite.json()["enabled"] is False
