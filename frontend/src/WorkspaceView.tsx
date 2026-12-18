@@ -69,6 +69,36 @@ function FactoryScene({ devices, selected, onSelect }: { devices: Device[]; sele
   </Canvas>;
 }
 
+function CityScene({ devices, selected, onSelect }: { devices: Device[]; selected: string | null; onSelect: (id: string) => void }) {
+  const visible = devices.slice(0, 20);
+  const coords = visible.map((_, i) => [((i % 5) - 2) * 2.15, 0, (Math.floor(i / 5) - 1.5) * 2.15] as [number, number, number]);
+  return <Canvas camera={{ position: [12, 13, 15], fov: 43 }} dpr={[1, 1.6]}>
+    <color attach="background" args={['#07101c']}/><fog attach="fog" args={['#07101c',20,42]}/>
+    <ambientLight intensity={0.8}/><pointLight position={[5,14,6]} intensity={48} color="#68dfff"/><pointLight position={[-9,7,-8]} intensity={30} color="#8a78ff"/>
+    <Stars radius={65} depth={35} count={1100} factor={2.2} fade speed={0.2}/>
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-0.12,0]}><planeGeometry args={[28,22]}/><meshStandardMaterial color="#0c1a29"/></mesh>
+    <Grid args={[28,22]} position={[0,-0.1,0]} cellSize={1} cellThickness={0.5} sectionSize={5} sectionThickness={1} cellColor="#214765" sectionColor="#356b86" fadeDistance={32}/>
+    <mesh position={[0,-0.04,0]}><boxGeometry args={[1.1,0.04,22]}/><meshStandardMaterial color="#17283b"/></mesh>
+    <mesh position={[0,-0.03,0]}><boxGeometry args={[28,0.04,0.7]}/><meshStandardMaterial color="#17283b"/></mesh>
+    {visible.map((device,i) => {
+      const [x,_,z] = coords[i];
+      const height = 0.85 + (i % 5) * 0.36;
+      const color = device.status === 'online' ? '#53d7e7' : device.status === 'maintenance' ? '#ad8cff' : '#ffad75';
+      const active = selected === device.device_id;
+      return <group key={device.device_id} position={[x,0,z]}>
+        <mesh position={[0,height/2,0]} onClick={event => {event.stopPropagation();onSelect(device.device_id);}}>
+          <boxGeometry args={[1.05,height,1.05]}/>
+          <meshStandardMaterial color={active ? '#315f85' : '#142b45'} emissive={color} emissiveIntensity={active ? .65 : .16} metalness={.68} roughness={.3}/>
+        </mesh>
+        <mesh position={[0,height+0.1,0]}><boxGeometry args={[0.82,0.08,0.82]}/><meshStandardMaterial color="#6a8cac" metalness={.8}/></mesh>
+        <mesh position={[0,height+0.22,0]}><sphereGeometry args={[0.07,12,12]}/><meshBasicMaterial color={color}/></mesh>
+        <Text position={[0,height+0.43,0]} fontSize={0.12} color="#b4e9ff" anchorX="center" anchorY="middle" maxWidth={1.9}>{device.name.slice(0,18)}</Text>
+      </group>;
+    })}
+    <OrbitControls enableDamping dampingFactor={.06} minDistance={8} maxDistance={28} maxPolarAngle={Math.PI/2.1}/>
+  </Canvas>;
+}
+
 export default function WorkspaceView({ active, devices, graph, api, refresh }: Props) {
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [samples, setSamples] = useState<Sample[]>([]);
@@ -171,6 +201,11 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
 
   const heading = <div className="module-intro"><div className="eyebrow">NEXUS WORKSPACE / LIVE SHARED DATA</div><h2>{active}</h2><p>{descriptions[active] || 'A specialized environment connected to the NEXUS shared infrastructure model.'}</p></div>;
   const feedback = notice && <div className="module-notice">{notice}</div>;
+
+  if (active === 'Smart City') {
+    const selected = devices.find(d => d.device_id === selectedAsset) || null;
+    return <>{heading}<section className="panel city-panel"><div className="panel-head"><div><span className="eyebrow">METROPOLITAN DIGITAL FABRIC / DISTRICT 01</span><h2>Smart city · sensorized urban model</h2></div><span className="panel-tag">INTERACTIVE 3D CITY</span></div><div className="city-scene"><CityScene devices={devices} selected={selectedAsset} onSelect={setSelectedAsset}/><div className="scene-overlay top-left"><span>URBAN GRID / DISTRICT A</span><small>SELECT BUILDINGS · ORBIT · ZOOM</small></div><div className="scene-overlay bottom-right"><span>{devices.length} VIRTUAL CITY ASSETS</span><small>NOT A REAL CITY MODEL</small></div></div></section><div className="module-grid"><section className="panel module-panel"><div className="panel-head"><h2>Urban asset inspector</h2><Boxes size={18}/></div>{selected ? <><div className="big-number">{selected.name}<small>{selected.device_id} · {selected.device_type}</small></div><div className="module-stats"><span>State <b>{selected.status}</b></span><span>Health <b>{selected.health_score}%</b></span><span>District <b>{selected.location}</b></span></div><div className="module-form"><button className="button outline" onClick={() => runAction(async () => { const next = selected.status === 'online' ? 'maintenance' : 'online'; const response = await fetch(api + `/api/v1/devices/${selected.device_id}/state`, { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({status:next}) }); if (!response.ok) throw new Error('State update failed'); await refresh(); })}><Power size={14}/> Toggle virtual asset state</button></div></> : <p className="module-copy">Select a building node to inspect its assigned virtual sensor and district state.</p>}</section><section className="panel module-panel"><div className="panel-head"><h2>City systems index</h2><Activity size={18}/></div><div className="module-stats"><span>Environmental sensors <b>{devices.filter(d => ['air_quality_sensor','humidity_sensor','temperature_sensor'].includes(d.device_type)).length}</b></span><span>Connected nodes <b>{graph.nodes.length}</b></span><span>Relationships <b>{graph.edges.length}</b></span></div><p className="module-copy">The current city scene visualizes the live shared virtual asset registry. District zoning, traffic dynamics and environmental field models are planned domain extensions.</p></section></div>{feedback}</>;
+  }
 
   if (active === 'Industrial Twin') {
     const selected = devices.find(d => d.device_id === selectedAsset) || null;
