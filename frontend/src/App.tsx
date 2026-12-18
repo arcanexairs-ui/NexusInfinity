@@ -102,6 +102,16 @@ function App() {
           setOverview(message.overview);
           setScenario(message.overview.scenario || 'normal');
           setRunning(Boolean(message.overview.simulation_running));
+          const stateEvents = (message.events || []).filter((event: { event_type: string }) => event.event_type === 'device.state_changed');
+          if (stateEvents.length) {
+            setGraph(current => ({
+              ...current,
+              nodes: current.nodes.map(node => {
+                const event = stateEvents.find((item: { device_id: string; payload: Record<string, unknown> }) => item.device_id === node.id);
+                return event ? { ...node, status: String(event.payload.to || event.payload.status || node.status) } : node;
+              }),
+            }));
+          }
         }
       } catch { /* Ignore malformed transport frames; next snapshot will recover. */ }
     };
