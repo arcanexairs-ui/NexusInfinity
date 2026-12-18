@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Stars, Float, Icosahedron, Sphere, Line } from '@react-three/drei';
-import { Activity, Cpu, Radio, Network, Gauge, Boxes, Zap, Search, Bell, Play, Pause, RotateCcw, ChevronRight, Signal, Server, Waves, ShieldCheck } from 'lucide-react';
+import { Activity, Cpu, Radio, Network, Gauge, Boxes, Zap, Search, Bell, Play, Pause, RotateCcw, ChevronRight, Signal, Server, Waves, ShieldCheck, AlertTriangle, Power } from 'lucide-react';
 
 type Device = { device_id: string; name: string; device_type: string; status: string; location: string; telemetry: Record<string, number>; health_score: number };
 type Overview = { device_count: number; online: number; offline: number; events_per_second: number; anomaly_count: number; simulation_running: boolean };
@@ -50,6 +50,7 @@ function App() {
   const [apiState, setApiState] = useState<'checking'|'online'|'offline'>('checking');
   const [filter, setFilter] = useState('');
   const [busy, setBusy] = useState(false);
+  const [scenario, setScenario] = useState('normal');
 
   async function refresh() {
     try {
@@ -90,6 +91,28 @@ function App() {
     catch { setApiState('offline'); }
     finally { setBusy(false); }
   }
+  async function changeScenario(next: string) {
+    setBusy(true);
+    try {
+      const response = await fetch(API + '/api/v1/simulation/scenario', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scenario: next }),
+      });
+      if (response.ok) setScenario(next);
+    } finally { setBusy(false); }
+  }
+  async function injectAnomaly(deviceId: string) {
+    await fetch(API + '/api/v1/devices/' + deviceId + '/inject-anomaly', { method: 'POST' });
+    await refresh();
+  }
+  async function toggleDeviceState(device: Device) {
+    const status = device.status === 'online' ? 'maintenance' : 'online';
+    await fetch(API + '/api/v1/devices/' + device.device_id + '/state', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    await refresh();
+  }
   const shownDevices = devices.filter(d => (d.name + d.device_id + d.device_type).toLowerCase().includes(filter.toLowerCase()));
   const navIcon = [Activity, Boxes, Cpu, Signal, Zap, Waves, Gauge, Activity, Radio, Waves, Boxes, Network, Activity, ShieldCheck, Gauge, Zap, Server, ShieldCheck, RotateCcw, Activity, Boxes, Boxes, Network, Gauge, Server];
   return <div className="app-shell">
@@ -111,9 +134,9 @@ function App() {
         </div>
         <div className="dashboard-grid">
           <section className="panel universe-panel"><div className="panel-head"><div><span className="eyebrow">SPATIAL COMPUTING / 01</span><h2>Infrastructure Universe</h2></div><span className="panel-tag">INTERACTIVE 3D</span></div><div className="scene"><WorldScene devices={devices}/><div className="scene-overlay top-left"><span>ORBITAL VIEW</span><small>DRAG TO ROTATE · SCROLL TO ZOOM</small></div><div className="scene-overlay bottom-right"><span>{devices.length} NODES RENDERED</span><small>LIVE GRAPH PREVIEW</small></div></div></section>
-          <section className="panel telemetry-panel"><div className="panel-head"><div><span className="eyebrow">LIVE SYSTEM FEED</span><h2>Telemetry pulse</h2></div><span className="pulse-indicator">● LIVE</span></div><div className="pulse-visual"><div className="pulse-ring r1"/><div className="pulse-ring r2"/><div className="pulse-core"><Waves size={26}/></div></div><div className="pulse-stats"><div><small>SIMULATION</small><b>{overview.simulation_running ? 'RUNNING' : 'IDLE'}</b></div><div><small>OFFLINE</small><b>{overview.offline}</b></div></div><button className="button outline full" onClick={seedDevices} disabled={busy || apiState !== 'online'}><Boxes size={15}/> Generate 120 virtual devices</button></section>
+          <section className="panel telemetry-panel"><div className="panel-head"><div><span className="eyebrow">LIVE SYSTEM FEED</span><h2>Telemetry pulse</h2></div><span className="pulse-indicator">● LIVE</span></div><div className="pulse-visual"><div className="pulse-ring r1"/><div className="pulse-ring r2"/><div className="pulse-core"><Waves size={26}/></div></div><div className="pulse-stats"><div><small>SIMULATION</small><b>{overview.simulation_running ? 'RUNNING' : 'IDLE'}</b></div><div><small>OFFLINE</small><b>{overview.offline}</b></div></div><button className="button outline full" onClick={seedDevices} disabled={busy || apiState !== 'online'}><Boxes size={15}/> Generate 120 virtual devices</button><div className="scenario-control"><span>SCENARIO INJECTION</span><div>{[['normal','NORMAL'],['anomaly_burst','ANOMALY BURST'],['partial_outage','PARTIAL OUTAGE']].map(([key,label]) => <button key={key} className={scenario === key ? 'scenario-button selected' : 'scenario-button'} onClick={() => changeScenario(key)} disabled={busy || apiState !== 'online'}>{label}</button>)}</div></div></section>
         </div>
-        <section className="panel device-panel"><div className="panel-head"><div><span className="eyebrow">SHARED ASSET REGISTRY</span><h2>Device intelligence</h2></div><div className="searchbox"><Search size={15}/><input value={filter} onChange={e => setFilter(e.target.value)} placeholder="Search device registry"/></div></div><div className="table-wrap"><table><thead><tr><th>DEVICE</th><th>CLASS</th><th>LOCATION</th><th>STATE</th><th>HEALTH</th><th>TELEMETRY</th></tr></thead><tbody>{shownDevices.slice(0, 12).map(d => <tr key={d.device_id}><td><b>{d.name}</b><small>{d.device_id}</small></td><td>{d.device_type.replaceAll('_',' ')}</td><td>{d.location}</td><td><span className={d.status === 'online' ? 'state online' : 'state offline'}>{d.status}</span></td><td><div className="health"><span style={{width: d.health_score + '%'}}/><b>{d.health_score}%</b></div></td><td className="mono">{Object.entries(d.telemetry).slice(0,2).map(([k,v]) => k + ' ' + v.toFixed(1)).join(' · ') || '—'}</td></tr>)}</tbody></table>{shownDevices.length === 0 && <div className="empty">No devices found. Generate a starter fleet to populate the registry.</div>}</div></section>
+        <section className="panel device-panel"><div className="panel-head"><div><span className="eyebrow">SHARED ASSET REGISTRY</span><h2>Device intelligence</h2></div><div className="searchbox"><Search size={15}/><input value={filter} onChange={e => setFilter(e.target.value)} placeholder="Search device registry"/></div></div><div className="table-wrap"><table><thead><tr><th>DEVICE</th><th>CLASS</th><th>LOCATION</th><th>STATE</th><th>HEALTH</th><th>TELEMETRY</th><th>CONTROLS</th></tr></thead><tbody>{shownDevices.slice(0, 12).map(d => <tr key={d.device_id}><td><b>{d.name}</b><small>{d.device_id}</small></td><td>{d.device_type.replaceAll('_',' ')}</td><td>{d.location}</td><td><span className={d.status === 'online' ? 'state online' : 'state offline'}>{d.status}</span></td><td><div className="health"><span style={{width: d.health_score + '%'}}/><b>{d.health_score}%</b></div></td><td className="mono">{Object.entries(d.telemetry).slice(0,2).map(([k,v]) => k + ' ' + v.toFixed(1)).join(' · ') || '—'}</td><td><div className="row-controls"><button title="Inject anomaly" onClick={() => injectAnomaly(d.device_id)}><AlertTriangle size={13}/></button><button title="Toggle maintenance / online" onClick={() => toggleDeviceState(d)}><Power size={13}/></button></div></td></tr>)}</tbody></table>{shownDevices.length === 0 && <div className="empty">No devices found. Generate a starter fleet to populate the registry.</div>}</div></section>
         <footer className="footer"><span>NEXUS ∞ / THE LIVING DIGITAL INFRASTRUCTURE</span><span>SIMULATED DATA · NOT CONNECTED TO PHYSICAL EQUIPMENT</span></footer>
       </section>
     </main>
