@@ -93,6 +93,8 @@ class SimulationEngine:
         if target_id not in links:
             links.append(target_id)
             target = self.devices[target_id]
+            target.setdefault("upstream_dependencies", [])
+            target.setdefault("dependency_state", "healthy")
             if source_id not in target["upstream_dependencies"]:
                 target["upstream_dependencies"].append(source_id)
             self._refresh_dependency_state(target)
@@ -113,6 +115,7 @@ class SimulationEngine:
         return self.public_device(device)
 
     def _refresh_dependency_state(self, device: dict[str, Any]) -> None:
+        device.setdefault("upstream_dependencies", [])
         upstream = device.get("upstream_dependencies", [])
         degraded = [source for source in upstream if self.devices.get(source, {}).get("status") != "online"]
         next_state = "degraded" if degraded else "healthy"
@@ -179,8 +182,8 @@ class SimulationEngine:
         return [self.public_device(d) for d in list(self.devices.values())[offset:offset + limit]]
 
     def graph(self) -> dict[str, Any]:
-        nodes = [{"id": d["device_id"], "label": d["name"], "kind": d["device_type"], "status": d["status"], "location": d["location"]} for d in self.devices.values()]
-        edges = [{"source": d["device_id"], "target": target, "kind": "connected-to"} for d in self.devices.values() for target in d["relationships"] if target in self.devices]
+        nodes = [{"id": d["device_id"], "label": d["name"], "kind": d["device_type"], "status": d["status"], "dependency_state": d.get("dependency_state", "healthy"), "location": d["location"]} for d in self.devices.values()]
+        edges = [{"source": d["device_id"], "target": target, "kind": "feeds"} for d in self.devices.values() for target in d["relationships"] if target in self.devices]
         return {"nodes": nodes, "edges": edges}
 
     def overview(self) -> dict[str, Any]:
@@ -193,6 +196,7 @@ class SimulationEngine:
             "device_count": self.device_count, "online": online,
             "offline": sum(d["status"] == "offline" for d in self.devices.values()),
             "maintenance": sum(d["status"] == "maintenance" for d in self.devices.values()),
+            "degraded": sum(d.get("dependency_state", "healthy") == "degraded" for d in self.devices.values()),
             "events_per_second": round(sum(n for _, n in self._recent_rates) / elapsed, 1),
             "anomaly_count": sum(e["event_type"] == "telemetry.anomaly" for e in self.events),
             "simulation_running": self.running, "scenario": self.scenario,
