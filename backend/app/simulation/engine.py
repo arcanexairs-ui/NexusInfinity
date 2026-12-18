@@ -5,7 +5,7 @@ import math
 import random
 import time
 import uuid
-from collections import deque
+from collections import defaultdict, deque
 from typing import Any
 
 from app.analytics.anomaly import RollingMADDetector
@@ -92,6 +92,7 @@ class SimulationEngine:
         links = self.devices[source_id]["relationships"]
         if target_id not in links:
             links.append(target_id)
+            self._dependents[source_id].add(target_id)
             target = self.devices[target_id]
             target.setdefault("upstream_dependencies", [])
             target.setdefault("dependency_state", "healthy")
@@ -139,10 +140,10 @@ class SimulationEngine:
             if current in visited:
                 continue
             visited.add(current)
-            for device in self.devices.values():
-                if current in device.get("upstream_dependencies", []):
-                    if self._refresh_dependency_state(device):
-                        queue.append(device["device_id"])
+            for dependent_id in self._dependents.get(current, set()):
+                device = self.devices.get(dependent_id)
+                if device and self._refresh_dependency_state(device):
+                    queue.append(device["device_id"])
 
     def add_rule(self, data: dict[str, Any]) -> dict[str, Any]:
         if data["metric"] not in {v[0] for v in DEVICE_TYPES.values()}:
