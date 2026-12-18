@@ -44,5 +44,16 @@ jobs:
       - run: docker compose -f docker-compose.yml -f docker-compose.observability.yml --profile observability config --quiet
       - run: docker compose --profile integration config --quiet
       - run: docker compose -f docker-compose.yml -f docker-compose.emqx.yml --profile emqx config --quiet
-      - run: docker build -t nexus-infinity-api ./backend
-      - run: docker build -t nexus-infinity-frontend ./frontend
+      - run: docker build -t nexus-infinity-api:local ./backend
+      - run: docker build -t nexus-infinity-frontend:local ./frontend
+      - run: docker compose up -d
+      - name: Smoke-test running container stack
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/health; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/api/v1/overview
+          curl -fsS http://127.0.0.1:5173/ > /dev/null
+      - if: always()
+        run: docker compose down -v
