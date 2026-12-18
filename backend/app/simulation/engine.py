@@ -24,10 +24,13 @@ class SimulationEngine:
     """Shared in-memory infrastructure graph and virtual telemetry runtime."""
 
     def __init__(self) -> None:
-        self.devices: dict[str, dict[str, Any]] = {}\n        self.max_devices = 20000
+        self.devices: dict[str, dict[str, Any]] = {}
+        self.max_devices = 20000
         self.events: deque[dict[str, Any]] = deque(maxlen=2000)
         self.history: deque[dict[str, Any]] = deque(maxlen=20000)
-        self.rules: dict[str, dict[str, Any]] = {}\n        self.telemetry_sink = None\n        self.event_sink = None
+        self.rules: dict[str, dict[str, Any]] = {}
+        self.telemetry_sink = None
+        self.event_sink = None
         self.running = False
         self.scenario = "normal"
         self._task: asyncio.Task | None = None
@@ -40,7 +43,9 @@ class SimulationEngine:
         return len(self.devices)
 
     def create_device(self, data: dict[str, Any]) -> dict[str, Any]:
-        if self.device_count >= self.max_devices:\n            raise RuntimeError(f"Device capacity reached ({self.max_devices})")\n        device_id = f"NX-{uuid.uuid4().hex[:10].upper()}"
+        if self.device_count >= self.max_devices:
+            raise RuntimeError(f"Device capacity reached ({self.max_devices})")
+        device_id = f"NX-{uuid.uuid4().hex[:10].upper()}"
         kind = data.get("device_type", "temperature_sensor")
         if kind not in DEVICE_TYPES:
             raise ValueError(f"Unsupported device_type: {kind}")
@@ -132,7 +137,10 @@ class SimulationEngine:
         value = meta["baseline"] + meta["amplitude"] * multiplier
         device["telemetry"] = {metric: round(value, 3)}
         device["last_seen"] = time.time()
-        record = {"device_id": device_id, "metric": metric, "value": round(value, 3), "unit": meta["unit"], "timestamp": time.time(), "quality": "injected"}\n        self.history.append(record)\n        if self.telemetry_sink:\n            self.telemetry_sink(record)
+        record = {"device_id": device_id, "metric": metric, "value": round(value, 3), "unit": meta["unit"], "timestamp": time.time(), "quality": "injected"}
+        self.history.append(record)
+        if self.telemetry_sink:
+            self.telemetry_sink(record)
         self._event("telemetry.anomaly", device_id, {"metric": metric, "value": round(value, 3), "unit": meta["unit"], "method": "operator_injection"})
         self.evaluate_rules(device, metric, value)
         return {"device_id": device_id, "metric": metric, "value": round(value, 3), "unit": meta["unit"]}
@@ -182,7 +190,10 @@ class SimulationEngine:
         return {"scenario": scenario, "running": self.running}
 
     def _event(self, event_type: str, device_id: str | None, payload: dict[str, Any]) -> None:
-        event = {"event_id": uuid.uuid4().hex, "event_type": event_type, "device_id": device_id, "timestamp": time.time(), "payload": payload}\n        self.events.append(event)\n        if self.event_sink:\n            self.event_sink(event)
+        event = {"event_id": uuid.uuid4().hex, "event_type": event_type, "device_id": device_id, "timestamp": time.time(), "payload": payload}
+        self.events.append(event)
+        if self.event_sink:
+            self.event_sink(event)
 
     async def start(self) -> None:
         if self.running:
@@ -233,7 +244,10 @@ class SimulationEngine:
             rounded = round(value, 3)
             device["telemetry"] = {metric: rounded}
             device["last_seen"] = now
-            record = {"device_id": device["device_id"], "metric": metric, "value": rounded, "unit": meta["unit"], "timestamp": now, "quality": "synthetic"}\n            self.history.append(record)\n            if self.telemetry_sink:\n                self.telemetry_sink(record)
+            record = {"device_id": device["device_id"], "metric": metric, "value": rounded, "unit": meta["unit"], "timestamp": now, "quality": "synthetic"}
+            self.history.append(record)
+            if self.telemetry_sink:
+                self.telemetry_sink(record)
             if injected:
                 self._event("telemetry.anomaly", device["device_id"], {"metric": metric, "value": rounded, "unit": meta["unit"], "method": "synthetic_scenario"})
             self.evaluate_rules(device, metric, value)
