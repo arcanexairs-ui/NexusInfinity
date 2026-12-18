@@ -107,12 +107,18 @@ class MqttTelemetryBridge:
         if not topic.startswith("nexus/v1/commands/") or self.command_handler is None:
             self.failures += 1
             raise ValueError("Unsupported MQTT command topic or no handler configured")
+        if len(payload) > 4096:
+            self.failures += 1
+            raise ValueError("Command payload exceeds 4096 bytes")
         device_id = topic.rsplit("/", 1)[-1]
         try:
             command = json.loads(payload.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             self.failures += 1
             raise ValueError("Command payload must be valid UTF-8 JSON") from exc
+        if not isinstance(command, dict):
+            self.failures += 1
+            raise ValueError("Command payload must be a JSON object")
         status = command.get("status")
         if status not in {"online", "offline", "maintenance"}:
             self.failures += 1
