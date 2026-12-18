@@ -9,7 +9,7 @@ type Props = { active: string; devices: Device[]; graph: Graph; api: string; ref
 type EventRecord = { event_id: string; event_type: string; device_id: string | null; timestamp: number; payload: Record<string, unknown> };
 type Sample = { device_id: string; metric: string; value: number; unit: string; timestamp: number; quality: string };
 type Rule = { rule_id: string; name: string; metric: string; operator: string; threshold: number; action: string; enabled: boolean; trigger_count: number };
-type MaintenanceItem = { device_id: string; name: string; device_type: string; location: string; status: string; health_score: number; risk_score: number; risk_level: string; recent_anomalies: number; samples_analyzed: number; trend_per_sample: number };
+type MaintenanceItem = { device_id: string; name: string; device_type: string; location: string; status: string; dependency_state: string; upstream_dependencies: number; health_score: number; risk_score: number; risk_level: string; recent_anomalies: number; samples_analyzed: number; trend_per_sample: number };
 
 const descriptions: Record<string, string> = {
   'Universe Explorer': 'Navigate the infrastructure graph as a spatial system map. The command-centre orbital scene is the current graph renderer.',
@@ -139,7 +139,7 @@ function EnergyGridScene({ devices, selected, onSelect }: { devices: Device[]; s
     <Grid args={[25,18]} position={[0,-.06,0]} cellSize={1} sectionSize={5} cellColor="#1c4565" sectionColor="#315d85" fadeDistance={30}/>
     {positions.slice(0,-1).map((p,i) => <Line key={i} points={[p,positions[i+1]]} color="#42d8f4" transparent opacity={.62} lineWidth={1.4}/>)}
     {visible.map((device,i) => {
-      const p=positions[i], color=device.status==='online'?'#51e1c0':device.status==='maintenance'?'#ae8cff':'#ffad75', active=selected===device.device_id;
+      const p=positions[i], color=device.dependency_state==='degraded'?'#ffc66e':device.status==='online'?'#51e1c0':device.status==='maintenance'?'#ae8cff':'#ffad75', active=selected===device.device_id;
       return <group key={device.device_id} position={p}>
         <mesh position={[0,.22,0]} onClick={event=>{event.stopPropagation();onSelect(device.device_id);}}><boxGeometry args={[.95,.45,.95]}/><meshStandardMaterial color={active?'#345d88':'#172e4c'} emissive={color} emissiveIntensity={active ? 0.85 : 0.22} metalness={.8}/></mesh>
         <mesh position={[0,.85,0]}><cylinderGeometry args={[.07,.11,1.05,10]}/><meshStandardMaterial color="#6e8eaa" metalness={.8}/></mesh>
@@ -163,7 +163,7 @@ function WaterScene({ devices, selected, onSelect }: { devices: Device[]; select
     <Grid args={[22,18]} position={[0,-.08,0]} cellSize={1} sectionSize={4} cellColor="#1c526c" sectionColor="#347a93" fadeDistance={30}/>
     {points.slice(0,-1).map((p,i)=><Line key={i} points={[p,points[i+1]]} color="#42bce8" lineWidth={2} transparent opacity={.65}/>)}
     {visible.map((device,i)=>{
-      const p=points[i],color=device.status==='online'?'#54d9ee':device.status==='maintenance'?'#b18aff':'#ffad75',active=selected===device.device_id;
+      const p=points[i],color=device.dependency_state==='degraded'?'#ffc66e':device.status==='online'?'#54d9ee':device.status==='maintenance'?'#b18aff':'#ffad75',active=selected===device.device_id;
       return <group key={device.device_id} position={p}>
         <mesh position={[0,.72,0]} onClick={event=>{event.stopPropagation();onSelect(device.device_id);}}><cylinderGeometry args={[.58,.58,1.45,24]}/><meshStandardMaterial color={active?'#2b6386':'#173b58'} emissive={color} emissiveIntensity={active ? 0.55 : 0.15} metalness={.7} roughness={.3}/></mesh>
         <mesh position={[0,.4,0]}><cylinderGeometry args={[.51,.51,.68,24]}/><meshStandardMaterial color="#1686c1" emissive="#0874b4" emissiveIntensity={.55} transparent opacity={.72}/></mesh>
@@ -188,7 +188,7 @@ function TransportScene({ devices, selected, onSelect }: { devices: Device[]; se
     {[-3.6,0,3.6].map((z,i)=><mesh key={i} position={[0,-.03,z]}><boxGeometry args={[22,.06,.72]}/><meshStandardMaterial color="#1a2c40"/></mesh>)}
     {[-3.6,0,3.6].map((z,i)=><Line key={'lane'+i} points={[[-10,.02,z],[10,.02,z]]} color="#8eb9d1" transparent opacity={.35} lineWidth={1}/>)}
     {visible.map((device,i)=>{
-      const [x,_,z]=points[i],color=device.status==='online'?'#5ce0bf':device.status==='maintenance'?'#ad8aff':'#ffad75',active=selected===device.device_id;
+      const [x,_,z]=points[i],color=device.dependency_state==='degraded'?'#ffc66e':device.status==='online'?'#5ce0bf':device.status==='maintenance'?'#ad8aff':'#ffad75',active=selected===device.device_id;
       return <group key={device.device_id} position={[x,.12,z]}>
         <mesh onClick={event=>{event.stopPropagation();onSelect(device.device_id);}}><boxGeometry args={[1.15,.48,.7]}/><meshStandardMaterial color={active?'#38658d':'#1b3553'} emissive={color} emissiveIntensity={active ? 0.85 : 0.18} metalness={.65}/></mesh>
         <mesh position={[0,.28,0]}><boxGeometry args={[.65,.22,.58]}/><meshStandardMaterial color="#7895ae" metalness={.7}/></mesh>
@@ -238,7 +238,7 @@ function FarmScene({ devices, selected, onSelect }: { devices: Device[]; selecte
     <Grid args={[22,22]} position={[0,-.1,0]} cellSize={1} sectionSize={4} cellColor="#284a3b" sectionColor="#47785a" fadeDistance={28}/>
     {[-1.5,-.5,.5,1.5].map((row,i)=><Line key={i} points={[[-5,-.03,row*2.5],[5,-.03,row*2.5]]} color="#438e63" lineWidth={2} transparent opacity={.6}/>)}
     {visible.map((device,i)=>{
-      const p=positions[i],color=device.status==='online'?'#6de5a4':device.status==='maintenance'?'#b28aff':'#ffad75',active=selected===device.device_id;
+      const p=positions[i],color=device.dependency_state==='degraded'?'#ffc66e':device.status==='online'?'#6de5a4':device.status==='maintenance'?'#b28aff':'#ffad75',active=selected===device.device_id;
       return <group key={device.device_id} position={p}>
         <mesh position={[0,.12,0]} onClick={event=>{event.stopPropagation();onSelect(device.device_id);}}><boxGeometry args={[1.65,.18,1.55]}/><meshStandardMaterial color={active?'#345e4a':'#203d31'} emissive={color} emissiveIntensity={active ? 0.45 : 0.12}/></mesh>
         {[[-.45,.55,-.35],[.35,.48,.28],[.0,.62,.0]].map((q,j)=><group key={j} position={q as [number,number,number]}><mesh><cylinderGeometry args={[.035,.055,.65,7]}/><meshStandardMaterial color="#4d9565"/></mesh><mesh position={[0,.28,0]}><sphereGeometry args={[.19,10,10]}/><meshStandardMaterial color={j===1?'#66b875':'#3f9b64'} roughness={.9}/></mesh></group>)}
