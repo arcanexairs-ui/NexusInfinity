@@ -50,6 +50,7 @@ The registry and rolling history can be snapshotted to SQLite when `NEXUS_DB_PAT
 - [Measured simulator benchmarks](docs/BENCHMARKS.md)
 - [Public free-tier deployment guide](docs/DEPLOYMENT.md)
 - [Beginner-to-expert learning path](docs/LEARNING_PATH.md)
+- [REST, WebSocket and MQTT API reference](docs/API_REFERENCE.md)
 
 ## License
 MIT. See [LICENSE](LICENSE).
