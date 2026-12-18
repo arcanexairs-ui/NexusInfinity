@@ -176,6 +176,30 @@ function WaterScene({ devices, selected, onSelect }: { devices: Device[]; select
   </Canvas>;
 }
 
+function TransportScene({ devices, selected, onSelect }: { devices: Device[]; selected: string | null; onSelect: (id: string) => void }) {
+  const visible=devices.slice(0,16);
+  const points=visible.map((_,i)=>[((i%4)-1.5)*2.4,0, (Math.floor(i/4)-1.5)*2.4] as [number,number,number]);
+  return <Canvas camera={{position:[11,12,14],fov:43}} dpr={[1,1.6]}>
+    <color attach="background" args={['#070b18']}/><fog attach="fog" args={['#070b18',18,38]}/>
+    <ambientLight intensity={.78}/><pointLight position={[5,13,6]} intensity={42} color="#63dfff"/><pointLight position={[-8,5,-7]} intensity={24} color="#9a7aff"/>
+    <Stars radius={58} depth={32} count={850} factor={2.1} fade speed={.2}/>
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.1,0]}><planeGeometry args={[23,23]}/><meshStandardMaterial color="#101b2b"/></mesh>
+    <Grid args={[23,23]} position={[0,-.08,0]} cellSize={1} sectionSize={5} cellColor="#1d4261" sectionColor="#355e7e" fadeDistance={30}/>
+    {[-3.6,0,3.6].map((z,i)=><mesh key={i} position={[0,-.03,z]}><boxGeometry args={[22,.06,.72]}/><meshStandardMaterial color="#1a2c40"/></mesh>)}
+    {[-3.6,0,3.6].map((z,i)=><Line key={'lane'+i} points={[[-10,.02,z],[10,.02,z]]} color="#8eb9d1" transparent opacity={.35} lineWidth={1}/>)}
+    {visible.map((device,i)=>{
+      const [x,_,z]=points[i],color=device.status==='online'?'#5ce0bf':device.status==='maintenance'?'#ad8aff':'#ffad75',active=selected===device.device_id;
+      return <group key={device.device_id} position={[x,.12,z]}>
+        <mesh onClick={event=>{event.stopPropagation();onSelect(device.device_id);}}><boxGeometry args={[1.15,.48,.7]}/><meshStandardMaterial color={active?'#38658d':'#1b3553'} emissive={color} emissiveIntensity={active ? 0.85 : 0.18} metalness={.65}/></mesh>
+        <mesh position={[0,.28,0]}><boxGeometry args={[.65,.22,.58]}/><meshStandardMaterial color="#7895ae" metalness={.7}/></mesh>
+        <mesh position={[.48,.4,.24]}><sphereGeometry args={[.055,10,10]}/><meshBasicMaterial color={color}/></mesh>
+        <Text position={[0,.75,0]} fontSize={.12} color="#b7eaff" anchorX="center" anchorY="middle" maxWidth={2}>{device.name.slice(0,18)}</Text>
+      </group>;
+    })}
+    <OrbitControls enableDamping dampingFactor={.06} minDistance={7} maxDistance={27} maxPolarAngle={Math.PI/2.05}/>
+  </Canvas>;
+}
+
 function BuildingScene({ devices, selected, onSelect }: { devices: Device[]; selected: string | null; onSelect: (id: string) => void }) {
   const visible=devices.slice(0,15);
   return <Canvas camera={{position:[10,10,13],fov:43}} dpr={[1,1.6]}>
@@ -384,6 +408,11 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
   if (active === 'System Observatory') return <>{heading}<div className="module-grid">{Object.entries(systemStatus).map(([key,value])=><section className="panel module-panel" key={key}><div className="panel-head"><h2>{key.replaceAll('/',' · ').toUpperCase()}</h2><Activity size={18}/></div><div className="module-stats"><span>Status <b>{String(value.status || (value.enabled===false?'DISABLED':value.unavailable?'UNAVAILABLE':'READY'))}</b></span><span>Enabled <b>{String(value.enabled ?? '—')}</b></span></div><pre className="status-json">{JSON.stringify(value,null,2)}</pre></section>)}</div><section className="panel module-panel"><div className="panel-head"><h2>Infrastructure envelope</h2></div><div className="module-stats"><span>Graph nodes <b>{graph.nodes.length}</b></span><span>Graph edges <b>{graph.edges.length}</b></span><span>Displayed devices <b>{devices.length}</b></span></div></section>{feedback}</>;
 
   if (active === 'Universe Explorer') return <>{heading}<section className="panel explorer-panel"><div className="panel-head"><div><span className="eyebrow">GLOBAL SPATIAL GRAPH / UNIFIED ASSET TOPOLOGY</span><h2>Infrastructure universe</h2></div><span className="panel-tag">INTERACTIVE 3D EXPLORER</span></div><div className="explorer-scene"><GraphMiniScene graph={graph} selected={selectedAsset} onSelect={setSelectedAsset}/><div className="scene-overlay top-left"><span>{graph.nodes.length} NODES / {graph.edges.length} EDGES</span><small>SELECT A NODE TO INSPECT ITS IDENTITY</small></div>{selectedAsset && <div className="scene-selection"><span>SELECTED NODE</span><b>{graph.nodes.find(n=>n.id===selectedAsset)?.label || selectedAsset}</b><small>{graph.nodes.find(n=>n.id===selectedAsset)?.kind.replaceAll('_',' ')}</small><button onClick={()=>setSelectedAsset(null)}>CLEAR SELECTION</button></div>}</div></section><div className="module-stats"><span>Online assets <b>{graph.nodes.filter(n=>n.status==='online').length}</b></span><span>Maintenance <b>{graph.nodes.filter(n=>n.status==='maintenance').length}</b></span><span>Relationships <b>{graph.edges.length}</b></span></div>{feedback}</>;
+
+  if (active === 'Transportation') {
+    const selected=devices.find(d=>d.device_id===selectedAsset)||null;
+    return <>{heading}<section className="panel transport-panel"><div className="panel-head"><div><span className="eyebrow">CONNECTED MOBILITY / ROUTE NETWORK 01</span><h2>Transportation · fleet and roadside telemetry</h2></div><span className="panel-tag">INTERACTIVE 3D TRANSIT MAP</span></div><div className="transport-scene"><TransportScene devices={devices} selected={selectedAsset} onSelect={setSelectedAsset}/><div className="scene-overlay top-left"><span>ROUTE NETWORK / 01</span><small>SELECT VEHICLE NODES · ORBIT · ZOOM</small></div><div className="scene-overlay bottom-right"><span>{devices.length} VIRTUAL MOBILITY ASSETS</span><small>SYNTHETIC TRANSPORT MODEL</small></div></div></section><div className="module-grid"><section className="panel module-panel"><div className="panel-head"><h2>Fleet asset inspector</h2><Radio size={18}/></div>{selected?<><div className="big-number">{selected.name}<small>{selected.device_id} · {selected.device_type}</small></div><div className="module-stats"><span>State <b>{selected.status}</b></span><span>Health <b>{selected.health_score}%</b></span><span>Location <b>{selected.location}</b></span></div></>:<p className="module-copy">Select a virtual fleet or roadside asset to inspect its current state.</p>}</section><section className="panel module-panel"><div className="panel-head"><h2>Mobility telemetry coverage</h2><Activity size={18}/></div><div className="module-stats"><span>Online assets <b>{devices.filter(d=>d.status==='online').length}</b></span><span>Vibration sensors <b>{devices.filter(d=>d.device_type==='vibration_sensor').length}</b></span><span>Graph edges <b>{graph.edges.length}</b></span></div><p className="module-copy">The scene models a virtual route grid and telemetry-enabled fleet assets. Traffic flow, routing optimization and vehicle dynamics remain future domain models.</p></section></div>{feedback}</>;
+  }
 
   if (active === 'Smart Buildings') {
     const selected=devices.find(d=>d.device_id===selectedAsset)||null;
