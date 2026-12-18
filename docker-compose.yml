@@ -17,6 +17,9 @@ services:
     environment:
       MQTT_HOST: mosquitto
       MQTT_PORT: 1883
+      NEXUS_DB_PATH: /app/data/nexus.db
+    volumes:
+      - nexus_data:/app/data
     depends_on:
       - mosquitto
 
@@ -71,3 +74,4 @@ volumes:
   influxdb_data:
   influxdb_config:
   grafana_data:
+  nexus_data:
