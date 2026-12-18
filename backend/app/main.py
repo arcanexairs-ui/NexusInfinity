@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app.simulation.engine import SimulationEngine
+from app.analytics.maintenance import build_maintenance_insights
 from app.messaging.mqtt_bridge import MqttTelemetryBridge
 from app.storage.influx_store import InfluxTelemetryStore
 from app.storage.sqlite_store import SQLiteSnapshotStore
@@ -203,6 +204,11 @@ async def create_rule(payload: AutomationRuleCreate):
 @app.get("/api/v1/metrics")
 async def metrics():
     return engine.metrics()
+
+
+@app.get("/api/v1/maintenance/insights")
+async def maintenance_insights(limit: int = Query(default=100, ge=1, le=1000)):
+    return {"items": build_maintenance_insights(engine, limit)}
 
 
 @app.get("/api/v1/messaging/mqtt")
