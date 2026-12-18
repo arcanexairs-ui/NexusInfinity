@@ -59,7 +59,7 @@ class SimulationEngine:
             "location": data.get("location", "LAB-01"), "status": "online",
             "health_score": random.randint(88, 100), "telemetry": {metric: round(baseline, 2)},
             "telemetry_meta": {"metric": metric, "unit": unit, "baseline": baseline, "amplitude": amplitude},
-            "created_at": now, "last_seen": now, "relationships": [],
+            "created_at": now, "last_seen": now, "relationships": [], "upstream_dependencies": [], "dependency_state": "healthy",
         }
         self.devices[device_id] = device
         self._event("device.registered", device_id, {"name": device["name"], "type": kind})
@@ -92,8 +92,12 @@ class SimulationEngine:
         links = self.devices[source_id]["relationships"]
         if target_id not in links:
             links.append(target_id)
-            self._event("graph.edge_created", source_id, {"target": target_id})
-        return {"source": source_id, "target": target_id, "kind": "connected-to"}
+            target = self.devices[target_id]
+            if source_id not in target["upstream_dependencies"]:
+                target["upstream_dependencies"].append(source_id)
+            self._refresh_dependency_state(target)
+            self._event("graph.edge_created", source_id, {"target": target_id, "kind": "feeds"})
+        return {"source": source_id, "target": target_id, "kind": "feeds"}
 
     def set_device_state(self, device_id: str, status: str) -> dict[str, Any]:
         if status not in {"online", "offline", "maintenance"}:
@@ -105,7 +109,22 @@ class SimulationEngine:
         device["status"] = status
         if previous != status:
             self._event("device.state_changed", device_id, {"from": previous, "to": status, "source": "operator"})
+            self._recompute_dependents(device_id)
         return self.public_device(device)
+
+    def _refresh_dependency_state(self, device: dict[str, Any]) -> None:
+        upstream = device.get("upstream_dependencies", [])
+        degraded = [source for source in upstream if self.devices.get(source, {}).get("status") != "online"]
+        next_state = "degraded" if degraded else "healthy"
+        previous = device.get("dependency_state", "healthy")
+        device["dependency_state"] = next_state
+        if previous != next_state:
+            self._event("device.dependency_state_changed", device["device_id"], {"state": next_state, "degraded_upstream": degraded})
+
+    def _recompute_dependents(self, source_id: str) -> None:
+        for device in self.devices.values():
+            if source_id in device.get("upstream_dependencies", []):
+                self._refresh_dependency_state(device)
 
     def add_rule(self, data: dict[str, Any]) -> dict[str, Any]:
         if data["metric"] not in {v[0] for v in DEVICE_TYPES.values()}:
