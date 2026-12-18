@@ -42,7 +42,7 @@
 - [x] Beginner-to-expert IoT learning path and lab progression
 - [x] REST, WebSocket and MQTT API reference
 - [x] Fleet request caps and bounded telemetry/event buffers
-- [x] GitHub Actions backend/frontend CI workflow, Docker image builds, full-stack container smoke test and 50,000-device benchmark
+- [x] GitHub Actions backend/frontend CI workflow, Docker image builds, full-stack container smoke test, optional InfluxDB/Grafana provisioning smoke test and 50,000-device benchmark
 - [x] Published reproducible CI benchmark report with explicit limitations
 - [x] API and unit tests for registry, graph, scenarios, automation, limits, anomaly detection and storage
 
