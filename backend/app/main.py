@@ -73,6 +73,16 @@ async def seed_devices(count: int = Query(default=120, ge=1, le=10000)):
     return {"created": engine.seed_devices(count), "total": engine.device_count}
 
 
+@app.post("/api/v1/devices/{source_id}/connect/{target_id}")
+async def connect_devices(source_id: str, target_id: str):
+    try:
+        return engine.connect_devices(source_id, target_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Source or target device not found")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
 @app.get("/api/v1/devices/{device_id}")
 async def get_device(device_id: str):
     device = engine.get_device(device_id)
