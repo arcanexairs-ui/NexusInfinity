@@ -69,7 +69,7 @@ app.add_middleware(CORSMiddleware, allow_origins=cors_origins, allow_credentials
 
 class DeviceCreate(BaseModel):
     name: str = Field(min_length=2, max_length=80)
-    device_type: str = Field(default="temperature_sensor", max_length=60)
+    device_type: Literal["temperature_sensor", "humidity_sensor", "pressure_sensor", "vibration_sensor", "energy_meter", "flow_sensor", "air_quality_sensor"] = "temperature_sensor"
     location: str = Field(default="LAB-01", max_length=100)
 
 
@@ -83,7 +83,7 @@ class ScenarioUpdate(BaseModel):
 
 class AutomationRuleCreate(BaseModel):
     name: str = Field(min_length=2, max_length=80)
-    metric: str
+    metric: Literal["temperature", "humidity", "pressure", "vibration", "power", "flow", "air_quality"]
     operator: Literal["gt", "lt"]
     threshold: float
     action: Literal["raise_alert", "set_maintenance"] = "raise_alert"
