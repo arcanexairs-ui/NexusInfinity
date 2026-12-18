@@ -7,7 +7,7 @@ The Unified Infrastructure Graph is the shared source of truth. The current grap
 1. Simulation engine advances virtual device state.
 2. Devices emit telemetry records with identity, metric, value, unit, timestamp and quality.
 3. Bounded in-memory history stores recent samples for exploration and tests.
-4. Event processing evaluates automation rules and records state changes.
+4. Event processing evaluates automation rules, robust rolling-MAD anomaly detection and condition-based maintenance risk indicators.
 5. FastAPI and WebSocket transports expose the same state to React workspaces.
 6. React Three Fiber renders graph nodes and edges from the graph API; node selection is interactive.
 7. Optional MQTT bridge publishes simulated telemetry and events to a local broker.
@@ -29,6 +29,6 @@ The Unified Infrastructure Graph is the shared source of truth. The current grap
 
 ## Resource and safety boundaries
 - The API caps the in-memory fleet at 20,000 devices and limits bulk seeding to 2,000 per request.
-- The current registry and telemetry history are in-memory and reset when the service restarts.
+- SQLite snapshot persistence is optional and configured by `NEXUS_DB_PATH`; the Docker stack stores snapshots in a named volume. The public Render free filesystem is ephemeral.
 - This is a software-only simulator. It must not connect to or issue commands to real industrial control systems or physical machinery.
 - Public free-tier deployments are resource-constrained; large benchmarks should run locally and report measured results rather than inferred capacity.
