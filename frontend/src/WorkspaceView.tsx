@@ -340,7 +340,7 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
         const value = aggregationMode === 'min' ? Math.min(...values) : aggregationMode === 'max' ? Math.max(...values) : values.reduce((sum, item) => sum + item, 0) / values.length;
         return [metric, value];
       }));
-      return { location, devices: rows.length, online: rows.filter(d => d.status === 'online').length, offline: rows.filter(d => d.status !== 'online').length, aggregate };
+      return { location, devices: rows.length, online: rows.filter(d => d.status === 'online').length, offline: rows.filter(d => d.status !== 'online').length, aggregate: aggregate as Record<string, number> };
     }).sort((a,b) => b.devices-a.devices);
   }, [edgeDevices, aggregationMode]);
 
