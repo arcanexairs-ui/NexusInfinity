@@ -28,6 +28,7 @@ def publish_telemetry(record: dict[str, Any]) -> None:
 
 engine.telemetry_sink = publish_telemetry
 engine.event_sink = mqtt_bridge.publish_event
+mqtt_bridge.command_handler = engine.set_device_state
 
 
 async def persistence_loop() -> None:
