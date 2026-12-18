@@ -1,0 +1,111 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Canvas } from '@react-three/fiber';
+import { OrbitControls, Stars, Float, Icosahedron, Sphere, Line } from '@react-three/drei';
+import { Activity, Cpu, Radio, Network, Gauge, Boxes, Zap, Search, Bell, Play, Pause, RotateCcw, ChevronRight, Signal, Server, Waves, ShieldCheck } from 'lucide-react';
+
+type Device = { device_id: string; name: string; device_type: string; status: string; location: string; telemetry: Record<string, number>; health_score: number };
+type Overview = { device_count: number; online: number; offline: number; events_per_second: number; anomaly_count: number; simulation_running: boolean };
+
+const API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const workspaces = [
+  'Command Nexus','Universe Explorer','Industrial Twin','Smart City','Energy Grid','Agriculture','Smart Buildings','Environmental Lab','Transportation','Water Systems','Device Registry','Network Studio','Telemetry Engine','Anomaly Lab','Predictive Maintenance','Automation Studio','Edge Computing','Security Observatory','Reliability Lab','Data Science Lab','Dataset Generator','Digital Twin Studio','Infrastructure Simulator','Performance Lab','System Observatory'
+];
+
+function WorldScene({ devices }: { devices: Device[] }) {
+  const points = useMemo(() => devices.slice(0, 90).map((d, i) => {
+    const a = i * 2.39996, r = 1.4 + (i % 9) * 0.34;
+    return [Math.cos(a) * r, Math.sin(i * 1.7) * 1.15, Math.sin(a) * r] as [number, number, number];
+  }), [devices]);
+  return <Canvas camera={{ position: [7, 5, 8], fov: 48 }} dpr={[1, 1.7]}>
+    <color attach="background" args={['#070a16']} />
+    <fog attach="fog" args={['#070a16', 12, 28]} />
+    <ambientLight intensity={0.7} />
+    <pointLight position={[5, 8, 5]} intensity={35} color="#62d9ff" />
+    <pointLight position={[-7, -3, -5]} intensity={22} color="#8d63ff" />
+    <Stars radius={70} depth={45} count={1600} factor={3} saturation={0.3} fade speed={0.4} />
+    <Float speed={1.1} rotationIntensity={0.08} floatIntensity={0.2}>
+      <Icosahedron args={[1.05, 2]}>
+        <meshStandardMaterial color="#172c55" emissive="#153d77" emissiveIntensity={1.4} metalness={0.8} roughness={0.22} wireframe />
+      </Icosahedron>
+      <Sphere args={[0.17, 24, 24]} position={[0, 0, 0]}>
+        <meshBasicMaterial color="#7deaff" />
+      </Sphere>
+    </Float>
+    {points.map((p, i) => <group key={i} position={p}>
+      <Sphere args={[i % 7 === 0 ? 0.075 : 0.035, 10, 10]}>
+        <meshBasicMaterial color={i % 11 === 0 ? '#ffb86b' : '#58dfff'} />
+      </Sphere>
+      {i % 6 === 0 && <Line points={[[0,0,0], [-p[0] * 0.18, -p[1] * 0.18, -p[2] * 0.18]]} color="#315b9d" transparent opacity={0.45} lineWidth={0.7} />}
+    </group>)}
+    <gridHelper args={[24, 48, '#1c4772', '#14213a']} position={[0, -2.4, 0]} />
+    <OrbitControls enableDamping dampingFactor={0.06} minDistance={4} maxDistance={18} />
+  </Canvas>;
+}
+
+function App() {
+  const [active, setActive] = useState('Command Nexus');
+  const [devices, setDevices] = useState<Device[]>([]);
+  const [overview, setOverview] = useState<Overview>({ device_count: 0, online: 0, offline: 0, events_per_second: 0, anomaly_count: 0, simulation_running: false });
+  const [running, setRunning] = useState(false);
+  const [apiState, setApiState] = useState<'checking'|'online'|'offline'>('checking');
+  const [filter, setFilter] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function refresh() {
+    try {
+      const [o, d] = await Promise.all([fetch(API + '/api/v1/overview'), fetch(API + '/api/v1/devices?limit=100')]);
+      if (!o.ok || !d.ok) throw new Error('API unavailable');
+      setOverview(await o.json());
+      setDevices((await d.json()).items);
+      setApiState('online');
+    } catch { setApiState('offline'); }
+  }
+  useEffect(() => { refresh(); const id = setInterval(refresh, 2500); return () => clearInterval(id); }, []);
+  async function toggleSimulation() {
+    setBusy(true);
+    try {
+      const r = await fetch(API + '/api/v1/simulation/' + (running ? 'stop' : 'start'), { method: 'POST' });
+      if (r.ok) { setRunning(!running); await refresh(); }
+    } catch { /* status remains visible */ }
+    finally { setBusy(false); }
+  }
+  async function seedDevices() {
+    setBusy(true);
+    try { await fetch(API + '/api/v1/devices/seed?count=120', { method: 'POST' }); await refresh(); }
+    catch { setApiState('offline'); }
+    finally { setBusy(false); }
+  }
+  const shownDevices = devices.filter(d => (d.name + d.device_id + d.device_type).toLowerCase().includes(filter.toLowerCase()));
+  const navIcon = [Activity, Boxes, Cpu, Signal, Zap, Waves, Gauge, Activity, Radio, Waves, Boxes, Network, Activity, ShieldCheck, Gauge, Zap, Server, ShieldCheck, RotateCcw, Activity, Boxes, Boxes, Network, Gauge, Server];
+  return <div className="app-shell">
+    <aside className="sidebar">
+      <div className="brand"><div className="brand-mark">N<span>∞</span></div><div><strong>NEXUS</strong><small>INFRASTRUCTURE OS</small></div></div>
+      <div className="side-label">OPERATING ENVIRONMENTS</div>
+      <nav>{workspaces.map((w, i) => { const Icon = navIcon[i]; return <button key={w} className={active === w ? 'nav-item active' : 'nav-item'} onClick={() => setActive(w)}><Icon size={16}/><span>{w}</span>{active === w && <ChevronRight size={14}/>}</button>; })}</nav>
+      <div className="sidebar-bottom"><div className="connection"><span className={apiState === 'online' ? 'status-dot live' : 'status-dot'} /> API {apiState.toUpperCase()}</div><small>BUILD 0.1.0 · FOUNDATION</small></div>
+    </aside>
+    <main className="main">
+      <header className="topbar"><div className="breadcrumb">NEXUS / <b>{active.toUpperCase()}</b></div><div className="top-actions"><span className="live-tag"><i/> SIMULATION CORE</span><button className="icon-button" aria-label="Notifications"><Bell size={18}/></button><div className="avatar">NX</div></div></header>
+      <section className="workspace">
+        <div className="heading-row"><div><div className="eyebrow">UNIFIED INFRASTRUCTURE GRAPH <span>·</span> SYSTEM OVERVIEW</div><h1>{active === 'Command Nexus' ? 'Command Nexus' : active}</h1><p className="subtitle">A living model of connected assets, telemetry streams and intelligent operations.</p></div><div className="heading-actions"><button className="button subtle" onClick={refresh}><RotateCcw size={15}/> Refresh</button><button className="button primary" onClick={toggleSimulation} disabled={busy || apiState !== 'online'}>{running ? <Pause size={15}/> : <Play size={15}/>} {running ? 'Pause simulation' : 'Run simulation'}</button></div></div>
+        <div className="metric-grid">
+          <Metric icon={<Boxes/>} label="REGISTERED DEVICES" value={overview.device_count.toLocaleString()} foot="Virtual asset registry" />
+          <Metric icon={<Radio/>} label="ONLINE DEVICES" value={overview.online.toLocaleString()} foot="Connected to simulation core" />
+          <Metric icon={<Activity/>} label="EVENTS / SECOND" value={overview.events_per_second.toFixed(1)} foot="Observed telemetry throughput" />
+          <Metric icon={<ShieldCheck/>} label="ANOMALIES" value={overview.anomaly_count.toString()} foot="Current detected events" />
+        </div>
+        <div className="dashboard-grid">
+          <section className="panel universe-panel"><div className="panel-head"><div><span className="eyebrow">SPATIAL COMPUTING / 01</span><h2>Infrastructure Universe</h2></div><span className="panel-tag">INTERACTIVE 3D</span></div><div className="scene"><WorldScene devices={devices}/><div className="scene-overlay top-left"><span>ORBITAL VIEW</span><small>DRAG TO ROTATE · SCROLL TO ZOOM</small></div><div className="scene-overlay bottom-right"><span>{devices.length} NODES RENDERED</span><small>LIVE GRAPH PREVIEW</small></div></div></section>
+          <section className="panel telemetry-panel"><div className="panel-head"><div><span className="eyebrow">LIVE SYSTEM FEED</span><h2>Telemetry pulse</h2></div><span className="pulse-indicator">● LIVE</span></div><div className="pulse-visual"><div className="pulse-ring r1"/><div className="pulse-ring r2"/><div className="pulse-core"><Waves size={26}/></div></div><div className="pulse-stats"><div><small>SIMULATION</small><b>{overview.simulation_running ? 'RUNNING' : 'IDLE'}</b></div><div><small>OFFLINE</small><b>{overview.offline}</b></div></div><button className="button outline full" onClick={seedDevices} disabled={busy || apiState !== 'online'}><Boxes size={15}/> Generate 120 virtual devices</button></section>
+        </div>
+        <section className="panel device-panel"><div className="panel-head"><div><span className="eyebrow">SHARED ASSET REGISTRY</span><h2>Device intelligence</h2></div><div className="searchbox"><Search size={15}/><input value={filter} onChange={e => setFilter(e.target.value)} placeholder="Search device registry"/></div></div><div className="table-wrap"><table><thead><tr><th>DEVICE</th><th>CLASS</th><th>LOCATION</th><th>STATE</th><th>HEALTH</th><th>TELEMETRY</th></tr></thead><tbody>{shownDevices.slice(0, 12).map(d => <tr key={d.device_id}><td><b>{d.name}</b><small>{d.device_id}</small></td><td>{d.device_type.replaceAll('_',' ')}</td><td>{d.location}</td><td><span className={d.status === 'online' ? 'state online' : 'state offline'}>{d.status}</span></td><td><div className="health"><span style={{width: d.health_score + '%'}}/><b>{d.health_score}%</b></div></td><td className="mono">{Object.entries(d.telemetry).slice(0,2).map(([k,v]) => k + ' ' + v.toFixed(1)).join(' · ') || '—'}</td></tr>)}</tbody></table>{shownDevices.length === 0 && <div className="empty">No devices found. Generate a starter fleet to populate the registry.</div>}</div></section>
+        <footer className="footer"><span>NEXUS ∞ / THE LIVING DIGITAL INFRASTRUCTURE</span><span>SIMULATED DATA · NOT CONNECTED TO PHYSICAL EQUIPMENT</span></footer>
+      </section>
+    </main>
+  </div>;
+}
+
+function Metric({ icon, label, value, foot }: { icon: React.ReactNode; label: string; value: string; foot: string }) {
+  return <div className="metric panel"><div className="metric-top"><span className="metric-icon">{icon}</span><span className="metric-spark">◌</span></div><strong>{value}</strong><label>{label}</label><small>{foot}</small></div>;
+}
+export default App;
