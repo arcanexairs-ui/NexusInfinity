@@ -179,7 +179,7 @@ function App() {
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark">N<span>∞</span></div><div><strong>NEXUS</strong><small>INFRASTRUCTURE OS</small></div></div>
       <div className="side-label">OPERATING ENVIRONMENTS</div>
-      <nav>{workspaces.map((w, i) => { const Icon = navIcon[i]; return <button key={w} className={active === w ? 'nav-item active' : 'nav-item'} onClick={() => setActive(w)}><Icon size={16}/><span>{w}</span>{active === w && <ChevronRight size={14}/>}</button>; })}</nav>
+      <nav>{workspaces.map((w, i) => { const Icon = navIcon[i]; return <button key={w} title={w} aria-current={active === w ? 'page' : undefined} className={active === w ? 'nav-item active' : 'nav-item'} onClick={() => setActive(w)}><Icon size={16}/><span>{w}</span>{active === w && <ChevronRight size={14}/>}</button>; })}</nav>
       <div className="sidebar-bottom"><div className="connection"><span className={apiState === 'online' ? 'status-dot live' : 'status-dot'} /> API {apiState.toUpperCase()}</div><small>BUILD 0.1.0 · FOUNDATION</small></div>
     </aside>
     <main className="main">
