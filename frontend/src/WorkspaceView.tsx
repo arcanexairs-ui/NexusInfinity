@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, AlertTriangle, Boxes, Cable, Database, Gauge, Plus, RefreshCw, ShieldAlert, Download, Play, Radio, Workflow, Wrench, Power } from 'lucide-react';
+import { Activity, AlertTriangle, Boxes, Cable, Database, Gauge, Plus, RefreshCw, ShieldAlert, Download, Play, Radio, Workflow, Wrench, Power, Waves } from 'lucide-react';
 import { Canvas } from '@react-three/fiber';
 import { Grid, Line, OrbitControls, Stars, Text } from '@react-three/drei';
 
