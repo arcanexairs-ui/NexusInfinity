@@ -105,3 +105,19 @@ def test_optional_messaging_and_storage_status_endpoints():
         assert mqtt.json()["enabled"] is False
         assert influx.json()["enabled"] is False
         assert sqlite.json()["enabled"] is False
+
+def test_mqtt_command_validation_and_virtual_state_handler():
+    from app.messaging.mqtt_bridge import MqttTelemetryBridge
+
+    bridge = MqttTelemetryBridge()
+    calls = []
+    bridge.command_handler = lambda device_id, status: calls.append((device_id, status)) or {"status": status}
+    event = bridge.handle_command("nexus/v1/commands/NX-TEST", b'{"status":"maintenance"}')
+    assert event["event_type"] == "mqtt.command_applied"
+    assert calls == [("NX-TEST", "maintenance")]
+    try:
+        bridge.handle_command("nexus/v1/commands/NX-TEST", b'{"status":"start_motor"}')
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Unsupported MQTT command should be rejected")
