@@ -3,8 +3,8 @@ import { Activity, AlertTriangle, Boxes, Cable, Database, Gauge, Plus, RefreshCw
 import { Canvas } from '@react-three/fiber';
 import { Grid, Line, OrbitControls, Stars, Text } from '@react-three/drei';
 
-type Device = { device_id: string; name: string; device_type: string; status: string; location: string; telemetry: Record<string, number>; health_score: number };
-type Graph = { nodes: { id: string; label: string; kind: string; status: string; location: string }[]; edges: { source: string; target: string; kind: string }[] };
+type Device = { device_id: string; name: string; device_type: string; status: string; location: string; telemetry: Record<string, number>; health_score: number; dependency_state?: string; upstream_dependencies?: string[] };
+type Graph = { nodes: { id: string; label: string; kind: string; status: string; dependency_state?: string; location: string }[]; edges: { source: string; target: string; kind: string }[] };
 type Props = { active: string; devices: Device[]; graph: Graph; api: string; refresh: () => Promise<void> };
 type EventRecord = { event_id: string; event_type: string; device_id: string | null; timestamp: number; payload: Record<string, unknown> };
 type Sample = { device_id: string; metric: string; value: number; unit: string; timestamp: number; quality: string };
@@ -54,7 +54,7 @@ function GraphMiniScene({ graph, selected, onSelect }: { graph: Graph; selected:
     {edges.map((edge,i)=><Line key={edge.source+edge.target+i} points={[positions.get(edge.source)!,positions.get(edge.target)!]} color="#387da8" transparent opacity={.4} lineWidth={.7}/>)}
     {nodes.map(node=>{
       const p=positions.get(node.id)!;
-      const color=node.status==='online'?'#55dfff':node.status==='maintenance'?'#b18aff':'#ffad75';
+      const color=node.dependency_state==='degraded'?'#ffc66e':node.status==='online'?'#55dfff':node.status==='maintenance'?'#b18aff':'#ffad75';
       return <mesh key={node.id} position={p} onClick={event=>{event.stopPropagation();onSelect(node.id);}}>
         <sphereGeometry args={[selected===node.id ? 0.09 : 0.045,10,10]}/>
         <meshStandardMaterial color={selected===node.id?'#ffffff':color} emissive={color} emissiveIntensity={selected===node.id?2:.65}/>
@@ -79,7 +79,7 @@ function FactoryScene({ devices, selected, onSelect }: { devices: Device[]; sele
     {anchors.slice(0, visible.length - 1).map((p,i) => <Line key={i} points={[p, anchors[i+1]]} color="#2d83a8" lineWidth={1.2} transparent opacity={0.55}/>)}
     {visible.map((device,i) => {
       const p = anchors[i];
-      const color = device.status === 'online' ? '#3fd6c0' : device.status === 'maintenance' ? '#a98aff' : '#ffad75';
+      const color = device.dependency_state === 'degraded' ? '#ffc66e' : device.status === 'online' ? '#3fd6c0' : device.status === 'maintenance' ? '#a98aff' : '#ffad75';
       const active = selected === device.device_id;
       return <group key={device.device_id} position={p}>
         <mesh position={[0,0.42,0]} onClick={event => {event.stopPropagation(); onSelect(device.device_id);}}>
@@ -112,7 +112,7 @@ function CityScene({ devices, selected, onSelect }: { devices: Device[]; selecte
     {visible.map((device,i) => {
       const [x,_,z] = coords[i];
       const height = 0.85 + (i % 5) * 0.36;
-      const color = device.status === 'online' ? '#53d7e7' : device.status === 'maintenance' ? '#ad8cff' : '#ffad75';
+      const color = device.dependency_state === 'degraded' ? '#ffc66e' : device.status === 'online' ? '#53d7e7' : device.status === 'maintenance' ? '#ad8cff' : '#ffad75';
       const active = selected === device.device_id;
       return <group key={device.device_id} position={[x,0,z]}>
         <mesh position={[0,height/2,0]} onClick={event => {event.stopPropagation();onSelect(device.device_id);}}>
@@ -216,7 +216,7 @@ function BuildingScene({ devices, selected, onSelect }: { devices: Device[]; sel
     <mesh position={[0,2.7,0]}><boxGeometry args={[.65,5.4,.65]}/><meshStandardMaterial color="#3b5478" metalness={.7}/></mesh>
     {visible.map((device,i)=>{
       const floor=i%3, slot=Math.floor(i/3), x=(slot%3-1)*1.8, z=(Math.floor(slot/3)-1)*1.5, y=floor*1.75+.28;
-      const color=device.status==='online'?'#5be0bd':device.status==='maintenance'?'#b08aff':'#ffad75',active=selected===device.device_id;
+      const color=device.dependency_state==='degraded'?'#ffc66e':device.status==='online'?'#5be0bd':device.status==='maintenance'?'#b08aff':'#ffad75',active=selected===device.device_id;
       return <group key={device.device_id} position={[x,y,z]}>
         <mesh onClick={event=>{event.stopPropagation();onSelect(device.device_id);}}><boxGeometry args={[.42,.34,.42]}/><meshStandardMaterial color={active?'#ffffff':'#24486a'} emissive={color} emissiveIntensity={active?1.8:.85}/></mesh>
         <mesh position={[0,.28,0]}><sphereGeometry args={[.065,10,10]}/><meshBasicMaterial color={color}/></mesh>
