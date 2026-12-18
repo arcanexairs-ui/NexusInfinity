@@ -292,7 +292,10 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
     if (active === 'Telemetry Engine' || active === 'Data Science Lab') {
       fetch(api + '/api/v1/telemetry/history?limit=1000').then(r => r.json()).then(v => setSamples(v.items || [])).catch(() => setSamples([]));
     }
-  if (active === 'Predictive Maintenance') {
+    if (active === 'Edge Computing') {
+      fetch(api + '/api/v1/devices?limit=1000').then(r => r.json()).then(v => setEdgeDevices(v.items || [])).catch(() => setEdgeDevices([]));
+    }
+    if (active === 'Predictive Maintenance') {
       fetch(api + '/api/v1/maintenance/insights?limit=100').then(r => r.json()).then(v => setMaintenance(v.items || [])).catch(() => setMaintenance([]));
     }
     if (active === 'Automation Studio') {
