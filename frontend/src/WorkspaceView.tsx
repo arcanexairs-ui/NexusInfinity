@@ -124,6 +124,30 @@ function EnergyGridScene({ devices, selected, onSelect }: { devices: Device[]; s
   </Canvas>;
 }
 
+function WaterScene({ devices, selected, onSelect }: { devices: Device[]; selected: string | null; onSelect: (id: string) => void }) {
+  const visible = devices.slice(0, 12);
+  const points = visible.map((_,i) => [((i % 4) - 1.5) * 3.0, 0, (Math.floor(i / 4) - 1) * 3.0] as [number,number,number]);
+  return <Canvas camera={{position:[11,11,14],fov:43}} dpr={[1,1.6]}>
+    <color attach="background" args={['#06101b']}/><fog attach="fog" args={['#06101b',18,40]}/>
+    <ambientLight intensity={.78}/><pointLight position={[5,12,6]} intensity={42} color="#58dfff"/><pointLight position={[-8,5,-7]} intensity={25} color="#5c92ff"/>
+    <Stars radius={60} depth={35} count={900} factor={2.1} fade speed={.2}/>
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.1,0]}><planeGeometry args={[22,18]}/><meshStandardMaterial color="#0a1c2c"/></mesh>
+    <Grid args={[22,18]} position={[0,-.08,0]} cellSize={1} sectionSize={4} cellColor="#1c526c" sectionColor="#347a93" fadeDistance={30}/>
+    {points.slice(0,-1).map((p,i)=><Line key={i} points={[p,points[i+1]]} color="#42bce8" lineWidth={2} transparent opacity={.65}/>)}
+    {visible.map((device,i)=>{
+      const p=points[i],color=device.status==='online'?'#54d9ee':device.status==='maintenance'?'#b18aff':'#ffad75',active=selected===device.device_id;
+      return <group key={device.device_id} position={p}>
+        <mesh position={[0,.72,0]} onClick={event=>{event.stopPropagation();onSelect(device.device_id);}}><cylinderGeometry args={[.58,.58,1.45,24]}/><meshStandardMaterial color={active?'#2b6386':'#173b58'} emissive={color} emissiveIntensity={active?.55:.15} metalness={.7} roughness={.3}/></mesh>
+        <mesh position={[0,.4,0]}><cylinderGeometry args={[.51,.51,.68,24]}/><meshStandardMaterial color="#1686c1" emissive="#0874b4" emissiveIntensity={.55} transparent opacity={.72}/></mesh>
+        <mesh position={[.67,.22,0]}><boxGeometry args={[.24,.22,.24]}/><meshStandardMaterial color="#93b4c7" metalness={.8}/></mesh>
+        <mesh position={[0,1.55,0]}><sphereGeometry args={[.08,12,12]}/><meshBasicMaterial color={color}/></mesh>
+        <Text position={[0,1.83,0]} fontSize={.12} color="#b3ecff" anchorX="center" anchorY="middle" maxWidth={2}>{device.name.slice(0,18)}</Text>
+      </group>;
+    })}
+    <OrbitControls enableDamping dampingFactor={.06} minDistance={7} maxDistance={26} maxPolarAngle={Math.PI/2.05}/>
+  </Canvas>;
+}
+
 export default function WorkspaceView({ active, devices, graph, api, refresh }: Props) {
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [samples, setSamples] = useState<Sample[]>([]);
@@ -230,6 +254,11 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
 
   const heading = <div className="module-intro"><div className="eyebrow">NEXUS WORKSPACE / LIVE SHARED DATA</div><h2>{active}</h2><p>{descriptions[active] || 'A specialized environment connected to the NEXUS shared infrastructure model.'}</p></div>;
   const feedback = notice && <div className="module-notice">{notice}</div>;
+
+  if (active === 'Water Systems') {
+    const selected = devices.find(d => d.device_id === selectedAsset) || null;
+    return <>{heading}<section className="panel water-panel"><div className="panel-head"><div><span className="eyebrow">HYDRAULIC NETWORK MODEL / BASIN 01</span><h2>Water systems · reservoir and pipeline topology</h2></div><span className="panel-tag">INTERACTIVE 3D NETWORK</span></div><div className="water-scene"><WaterScene devices={devices} selected={selectedAsset} onSelect={setSelectedAsset}/><div className="scene-overlay top-left"><span>WATER BASIN / 01</span><small>SELECT TANKS · ORBIT · ZOOM</small></div><div className="scene-overlay bottom-right"><span>{devices.length} VIRTUAL ASSETS</span><small>SIMULATED FLOW NETWORK</small></div></div></section><div className="module-grid"><section className="panel module-panel"><div className="panel-head"><h2>Hydraulic asset inspector</h2><Activity size={18}/></div>{selected ? <><div className="big-number">{selected.name}<small>{selected.device_id} · {selected.device_type}</small></div><div className="module-stats"><span>State <b>{selected.status}</b></span><span>Health <b>{selected.health_score}%</b></span><span>Reading <b>{Object.values(selected.telemetry)[0]?.toFixed(2) ?? '—'}</b></span></div></> : <p className="module-copy">Select a virtual reservoir or sensor to inspect its latest reading and state.</p>}</section><section className="panel module-panel"><div className="panel-head"><h2>Hydraulic telemetry coverage</h2><Radio size={18}/></div><div className="module-stats"><span>Flow sensors <b>{devices.filter(d=>d.device_type==='flow_sensor').length}</b></span><span>Pressure sensors <b>{devices.filter(d=>d.device_type==='pressure_sensor').length}</b></span><span>Graph links <b>{graph.edges.length}</b></span></div><p className="module-copy">The scene visualizes virtual tank assets and connected sensor records. Hydraulic equations, pump curves and water-quality chemistry remain future domain models.</p></section></div>{feedback}</>;
+  }
 
   if (active === 'Energy Grid') {
     const selected = devices.find(d => d.device_id === selectedAsset) || null;
