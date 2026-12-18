@@ -1,45 +1,52 @@
 # NEXUS ∞ — The Living Digital Infrastructure
 
-NEXUS ∞ is a public, open-source IoT and Industrial IoT infrastructure simulator. It combines a shared virtual-device model, deterministic simulation scenarios, telemetry streaming, anomaly analysis, automation rules, and interactive 3D infrastructure exploration.
+NEXUS ∞ is an open-source IoT and Industrial IoT simulation platform. It models virtual devices, graph relationships, telemetry streams, operating states, anomaly scenarios and threshold automation, with an interactive 3D graph explorer.
 
-## Project principles
-- One shared infrastructure graph: devices and relationships are not duplicated between workspaces.
-- Measured capabilities: device-scale claims are supported by repeatable benchmarks, not hard-coded marketing numbers.
-- Safe simulation: the initial product models virtual equipment only; it does not control physical machinery.
-- Free-first architecture: local Docker services provide the full development stack; public hosting uses resource-aware cloud mode.
-- Progressive complexity: beginner through research workflows use the same underlying engine.
-
-## Repository layout
-- `frontend/`: React, TypeScript, Vite and React Three Fiber client.
-- `backend/`: FastAPI API and asynchronous simulation core.
-- `infrastructure/`: MQTT broker and observability configuration.
-- `docs/`: architecture, API contracts and development guides.
-- `tests/`: automated verification.
+## Architecture
+- `frontend/`: React, TypeScript, Vite, Three.js and React Three Fiber.
+- `backend/`: FastAPI, in-memory simulation engine and WebSocket snapshots.
+- `backend/app/messaging/`: optional MQTT telemetry/event publisher.
+- `backend/app/storage/`: optional InfluxDB time-series sink.
+- `infrastructure/`: Mosquitto and Grafana provisioning.
+- `docker-compose.yml`: local API + MQTT stack.
+- `docker-compose.observability.yml`: optional InfluxDB/Grafana wiring.
+- `docs/`: architecture, development and roadmap.
 
 ## Quick start
-Requirements: Node.js LTS, Python 3.11+, Git. Docker Compose is recommended for MQTT and observability services.
+Requirements: Node.js 22+, Python 3.11+, Git.
 
-### Backend
-```bash
+Backend:
+```powershell
 cd backend
-python -m venv .venv
-# Windows PowerShell: .venv\\Scripts\\Activate.ps1
-# macOS/Linux: source .venv/bin/activate
+py -m venv .venv
+.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-### Frontend
-```bash
+Frontend in another terminal:
+```powershell
 cd frontend
 npm install
 npm run dev
 ```
 
-Frontend defaults to the local API at `http://localhost:8000`. Set `VITE_API_BASE_URL` to override it.
+Open http://localhost:5173. API docs: http://localhost:8000/docs.
 
-## Current milestone
-Foundation: application shell, health/status API, shared device registry and deterministic telemetry simulation. MQTT, persistence, advanced 3D scenes, analytics and remaining workspaces are developed incrementally.
+## Optional Docker services
+```powershell
+docker compose up -d mosquitto
+``
+Full local observability:
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.observability.yml --profile observability up --build
+``
+
+## Important limitations
+The current registry and rolling history are in-memory. MQTT and InfluxDB are optional outbound sinks. The project is a software-only simulator and must not issue commands to physical industrial equipment. Public hosting must apply resource limits; serious fleet benchmarks should run locally.
+
+## Roadmap
+See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## License
 MIT. See [LICENSE](LICENSE).
