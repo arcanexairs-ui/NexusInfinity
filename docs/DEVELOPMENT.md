@@ -41,6 +41,15 @@ docker compose up -d mosquitto
 ```
 The API will publish telemetry when `MQTT_HOST` is configured. The Docker Compose API service configures it automatically.
 
+## Switch to EMQX instead of Mosquitto
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.emqx.yml --profile emqx up --build
+```
+- EMQX dashboard: http://localhost:18083
+- Host MQTT port: localhost:1884
+- The API connects to EMQX over the internal Docker network. The base Mosquitto service also remains available for side-by-side comparison.
+- The Node-RED sample flow initially targets Mosquitto; to use EMQX, edit its broker config to host `emqx`, port `1883`.
+
 ## Start optional Node-RED integration
 ```powershell
 docker compose --profile integration up -d mosquitto nodered
