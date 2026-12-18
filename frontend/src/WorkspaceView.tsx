@@ -176,6 +176,33 @@ function WaterScene({ devices, selected, onSelect }: { devices: Device[]; select
   </Canvas>;
 }
 
+function BuildingScene({ devices, selected, onSelect }: { devices: Device[]; selected: string | null; onSelect: (id: string) => void }) {
+  const visible=devices.slice(0,15);
+  return <Canvas camera={{position:[10,10,13],fov:43}} dpr={[1,1.6]}>
+    <color attach="background" args={['#070b18']}/><fog attach="fog" args={['#070b18',16,36]}/>
+    <ambientLight intensity={.78}/><pointLight position={[5,12,5]} intensity={40} color="#63dfff"/><pointLight position={[-7,4,-6]} intensity={26} color="#9b7aff"/>
+    <Stars radius={55} depth={30} count={850} factor={2.1} fade speed={.2}/>
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.12,0]}><planeGeometry args={[18,18]}/><meshStandardMaterial color="#0a1427"/></mesh>
+    <Grid args={[18,18]} position={[0,-.1,0]} cellSize={1} sectionSize={3} cellColor="#21496c" sectionColor="#39739a" fadeDistance={25}/>
+    {[0,1,2].map(floor=><group key={floor} position={[0,floor*1.75,0]}>
+      <mesh position={[0,.06,0]}><boxGeometry args={[6,.12,5]}/><meshStandardMaterial color="#1b3553" metalness={.65} roughness={.3}/></mesh>
+      {[-1.8,0,1.8].map((x,i)=><mesh key={i} position={[x,.65,0]}><boxGeometry args={[1.55,1.05,4.3]}/><meshStandardMaterial color="#19314d" transparent opacity={.68} metalness={.55} roughness={.22}/></mesh>)}
+      <mesh position={[0,.75,-2.3]}><boxGeometry args={[5.8,1.2,.1]}/><meshStandardMaterial color="#294968" transparent opacity={.7}/></mesh>
+    </group>)}
+    <mesh position={[0,2.7,0]}><boxGeometry args={[.65,5.4,.65]}/><meshStandardMaterial color="#3b5478" metalness={.7}/></mesh>
+    {visible.map((device,i)=>{
+      const floor=i%3, slot=Math.floor(i/3), x=(slot%3-1)*1.8, z=(Math.floor(slot/3)-1)*1.5, y=floor*1.75+.28;
+      const color=device.status==='online'?'#5be0bd':device.status==='maintenance'?'#b08aff':'#ffad75',active=selected===device.device_id;
+      return <group key={device.device_id} position={[x,y,z]}>
+        <mesh onClick={event=>{event.stopPropagation();onSelect(device.device_id);}}><boxGeometry args={[.42,.34,.42]}/><meshStandardMaterial color={active?'#ffffff':'#24486a'} emissive={color} emissiveIntensity={active?1.8:.85}/></mesh>
+        <mesh position={[0,.28,0]}><sphereGeometry args={[.065,10,10]}/><meshBasicMaterial color={color}/></mesh>
+      </group>;
+    })}
+    <Text position={[0,5.6,0]} fontSize={.18} color="#b8eaff" anchorX="center" anchorY="middle">NEXUS / BUILDING A</Text>
+    <OrbitControls enableDamping dampingFactor={.06} minDistance={7} maxDistance={24} maxPolarAngle={Math.PI/2.02}/>
+  </Canvas>;
+}
+
 function FarmScene({ devices, selected, onSelect }: { devices: Device[]; selected: string | null; onSelect: (id: string) => void }) {
   const visible=devices.slice(0,16);
   const positions=visible.map((_,i)=>[((i%4)-1.5)*2.5,0,(Math.floor(i/4)-1.5)*2.5] as [number,number,number]);
@@ -357,6 +384,11 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
   if (active === 'System Observatory') return <>{heading}<div className="module-grid">{Object.entries(systemStatus).map(([key,value])=><section className="panel module-panel" key={key}><div className="panel-head"><h2>{key.replaceAll('/',' · ').toUpperCase()}</h2><Activity size={18}/></div><div className="module-stats"><span>Status <b>{String(value.status || (value.enabled===false?'DISABLED':value.unavailable?'UNAVAILABLE':'READY'))}</b></span><span>Enabled <b>{String(value.enabled ?? '—')}</b></span></div><pre className="status-json">{JSON.stringify(value,null,2)}</pre></section>)}</div><section className="panel module-panel"><div className="panel-head"><h2>Infrastructure envelope</h2></div><div className="module-stats"><span>Graph nodes <b>{graph.nodes.length}</b></span><span>Graph edges <b>{graph.edges.length}</b></span><span>Displayed devices <b>{devices.length}</b></span></div></section>{feedback}</>;
 
   if (active === 'Universe Explorer') return <>{heading}<section className="panel explorer-panel"><div className="panel-head"><div><span className="eyebrow">GLOBAL SPATIAL GRAPH / UNIFIED ASSET TOPOLOGY</span><h2>Infrastructure universe</h2></div><span className="panel-tag">INTERACTIVE 3D EXPLORER</span></div><div className="explorer-scene"><GraphMiniScene graph={graph} selected={selectedAsset} onSelect={setSelectedAsset}/><div className="scene-overlay top-left"><span>{graph.nodes.length} NODES / {graph.edges.length} EDGES</span><small>SELECT A NODE TO INSPECT ITS IDENTITY</small></div>{selectedAsset && <div className="scene-selection"><span>SELECTED NODE</span><b>{graph.nodes.find(n=>n.id===selectedAsset)?.label || selectedAsset}</b><small>{graph.nodes.find(n=>n.id===selectedAsset)?.kind.replaceAll('_',' ')}</small><button onClick={()=>setSelectedAsset(null)}>CLEAR SELECTION</button></div>}</div></section><div className="module-stats"><span>Online assets <b>{graph.nodes.filter(n=>n.status==='online').length}</b></span><span>Maintenance <b>{graph.nodes.filter(n=>n.status==='maintenance').length}</b></span><span>Relationships <b>{graph.edges.length}</b></span></div>{feedback}</>;
+
+  if (active === 'Smart Buildings') {
+    const selected=devices.find(d=>d.device_id===selectedAsset)||null;
+    return <>{heading}<section className="panel building-panel"><div className="panel-head"><div><span className="eyebrow">BUILDING DIGITAL TWIN / TOWER A</span><h2>Building systems · multi-floor spatial twin</h2></div><span className="panel-tag">INTERACTIVE 3D CROSS-SECTION</span></div><div className="building-scene"><BuildingScene devices={devices} selected={selectedAsset} onSelect={setSelectedAsset}/><div className="scene-overlay top-left"><span>TOWER A / FLOORS 01–03</span><small>SELECT SENSOR NODES · ORBIT · ZOOM</small></div><div className="scene-overlay bottom-right"><span>{devices.length} VIRTUAL BUILDING ASSETS</span><small>SIMULATED BUILDING SYSTEMS</small></div></div></section><div className="module-grid"><section className="panel module-panel"><div className="panel-head"><h2>Floor asset inspector</h2><Wrench size={18}/></div>{selected?<><div className="big-number">{selected.name}<small>{selected.device_id} · {selected.device_type}</small></div><div className="module-stats"><span>State <b>{selected.status}</b></span><span>Health <b>{selected.health_score}%</b></span><span>Reading <b>{Object.values(selected.telemetry)[0]?.toFixed(2)??'—'}</b></span></div></>:<p className="module-copy">Select a sensor marker inside the building cross-section to inspect its live virtual telemetry.</p>}</section><section className="panel module-panel"><div className="panel-head"><h2>Building services index</h2><Activity size={18}/></div><div className="module-stats"><span>Temperature <b>{devices.filter(d=>d.device_type==='temperature_sensor').length}</b></span><span>Humidity <b>{devices.filter(d=>d.device_type==='humidity_sensor').length}</b></span><span>Energy <b>{devices.filter(d=>d.device_type==='energy_meter').length}</b></span></div><p className="module-copy">The current twin visualizes multi-floor asset placement. HVAC thermodynamics, occupancy simulation and energy optimization are future calibrated modules.</p></section></div>{feedback}</>;
+  }
 
   if (active === 'Agriculture') {
     const selected = devices.find(d => d.device_id === selectedAsset) || null;
