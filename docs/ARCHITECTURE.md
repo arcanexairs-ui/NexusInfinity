@@ -32,3 +32,6 @@ The Unified Infrastructure Graph is the shared source of truth. The current grap
 - SQLite snapshot persistence is optional and configured by `NEXUS_DB_PATH`; the Docker stack stores snapshots in a named volume. The public Render free filesystem is ephemeral.
 - This is a software-only simulator. It must not connect to or issue commands to real industrial control systems or physical machinery.
 - Public free-tier deployments are resource-constrained; large benchmarks should run locally and report measured results rather than inferred capacity.
+
+## External platform boundary
+NEXUS implements its own virtual-device registry and digital-twin interface, so ThingsBoard Community Edition is not bundled into the default Compose stack. The documented MQTT telemetry and event topics can serve as integration points for an external ThingsBoard deployment, but a first-class ThingsBoard adapter and dashboard export are not yet implemented. This keeps the free local stack lighter and avoids running two competing device registries.
