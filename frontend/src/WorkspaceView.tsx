@@ -148,6 +148,30 @@ function WaterScene({ devices, selected, onSelect }: { devices: Device[]; select
   </Canvas>;
 }
 
+function FarmScene({ devices, selected, onSelect }: { devices: Device[]; selected: string | null; onSelect: (id: string) => void }) {
+  const visible=devices.slice(0,16);
+  const positions=visible.map((_,i)=>[((i%4)-1.5)*2.5,0,(Math.floor(i/4)-1.5)*2.5] as [number,number,number]);
+  return <Canvas camera={{position:[10,12,13],fov:43}} dpr={[1,1.6]}>
+    <color attach="background" args={['#07111a']}/><fog attach="fog" args={['#07111a',18,38]}/>
+    <ambientLight intensity={.85}/><pointLight position={[5,12,6]} intensity={38} color="#8ce8c1"/><pointLight position={[-8,5,-7]} intensity={22} color="#66bfff"/>
+    <Stars radius={55} depth={30} count={800} factor={2} fade speed={.2}/>
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.12,0]}><planeGeometry args={[22,22]}/><meshStandardMaterial color="#13251f"/></mesh>
+    <Grid args={[22,22]} position={[0,-.1,0]} cellSize={1} sectionSize={4} cellColor="#284a3b" sectionColor="#47785a" fadeDistance={28}/>
+    {[-1.5,-.5,.5,1.5].map((row,i)=><Line key={i} points={[[-5,-.03,row*2.5],[5,-.03,row*2.5]]} color="#438e63" lineWidth={2} transparent opacity={.6}/>)}
+    {visible.map((device,i)=>{
+      const p=positions[i],color=device.status==='online'?'#6de5a4':device.status==='maintenance'?'#b28aff':'#ffad75',active=selected===device.device_id;
+      return <group key={device.device_id} position={p}>
+        <mesh position={[0,.12,0]} onClick={event=>{event.stopPropagation();onSelect(device.device_id);}}><boxGeometry args={[1.65,.18,1.55]}/><meshStandardMaterial color={active?'#345e4a':'#203d31'} emissive={color} emissiveIntensity={active?.45:.12}/></mesh>
+        {[[-.45,.55,-.35],[.35,.48,.28],[.0,.62,.0]].map((q,j)=><group key={j} position={q as [number,number,number]}><mesh><cylinderGeometry args={[.035,.055,.65,7]}/><meshStandardMaterial color="#4d9565"/></mesh><mesh position={[0,.28,0]}><sphereGeometry args={[.19,10,10]}/><meshStandardMaterial color={j===1?'#66b875':'#3f9b64'} roughness={.9}/></mesh></group>)}
+        <mesh position={[.62,.35,-.55]}><cylinderGeometry args={[.045,.045,.7,8]}/><meshStandardMaterial color="#a4c2d0"/></mesh>
+        <mesh position={[.62,.72,-.55]}><sphereGeometry args={[.075,10,10]}/><meshBasicMaterial color={color}/></mesh>
+        <Text position={[0,1.0,0]} fontSize={.12} color="#c0f0d5" anchorX="center" anchorY="middle" maxWidth={2}>{device.name.slice(0,18)}</Text>
+      </group>;
+    })}
+    <OrbitControls enableDamping dampingFactor={.06} minDistance={7} maxDistance={26} maxPolarAngle={Math.PI/2.05}/>
+  </Canvas>;
+}
+
 export default function WorkspaceView({ active, devices, graph, api, refresh }: Props) {
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [samples, setSamples] = useState<Sample[]>([]);
@@ -254,6 +278,11 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
 
   const heading = <div className="module-intro"><div className="eyebrow">NEXUS WORKSPACE / LIVE SHARED DATA</div><h2>{active}</h2><p>{descriptions[active] || 'A specialized environment connected to the NEXUS shared infrastructure model.'}</p></div>;
   const feedback = notice && <div className="module-notice">{notice}</div>;
+
+  if (active === 'Agriculture') {
+    const selected = devices.find(d => d.device_id === selectedAsset) || null;
+    return <>{heading}<section className="panel farm-panel"><div className="panel-head"><div><span className="eyebrow">PRECISION AGRICULTURE MODEL / FIELD A</span><h2>Agri-field · sensorized crop and irrigation plots</h2></div><span className="panel-tag">INTERACTIVE 3D FIELD</span></div><div className="farm-scene"><FarmScene devices={devices} selected={selectedAsset} onSelect={setSelectedAsset}/><div className="scene-overlay top-left"><span>FIELD A / PLOT GRID</span><small>SELECT PLOTS · ORBIT · ZOOM</small></div><div className="scene-overlay bottom-right"><span>{devices.length} VIRTUAL FIELD ASSETS</span><small>SYNTHETIC AGRICULTURE MODEL</small></div></div></section><div className="module-grid"><section className="panel module-panel"><div className="panel-head"><h2>Field sensor inspector</h2><Activity size={18}/></div>{selected ? <><div className="big-number">{selected.name}<small>{selected.device_id} · {selected.device_type}</small></div><div className="module-stats"><span>State <b>{selected.status}</b></span><span>Health <b>{selected.health_score}%</b></span><span>Reading <b>{Object.values(selected.telemetry)[0]?.toFixed(2) ?? '—'}</b></span></div></> : <p className="module-copy">Select a field plot to inspect its virtual sensor and telemetry value.</p>}</section><section className="panel module-panel"><div className="panel-head"><h2>Field telemetry coverage</h2><Waves size={18}/></div><div className="module-stats"><span>Humidity <b>{devices.filter(d=>d.device_type==='humidity_sensor').length}</b></span><span>Temperature <b>{devices.filter(d=>d.device_type==='temperature_sensor').length}</b></span><span>Flow <b>{devices.filter(d=>d.device_type==='flow_sensor').length}</b></span></div><p className="module-copy">The scene links virtual sensor nodes to field plots. Soil-moisture physics, crop growth stages and irrigation scheduling remain future calibrated models.</p></section></div>{feedback}</>;
+  }
 
   if (active === 'Water Systems') {
     const selected = devices.find(d => d.device_id === selectedAsset) || null;
