@@ -15,6 +15,7 @@ The Unified Infrastructure Graph is the shared source of truth. The current grap
 ## MQTT topic contract
 - `nexus/v1/telemetry/{device_id}`: one JSON telemetry record per simulated sample.
 - `nexus/v1/events`: JSON event envelope for device, graph, anomaly, simulation and automation events.
+- `nexus/v1/commands/{device_id}`: subscribed command topic accepting JSON `{"status": "online|offline|maintenance"}`. Commands update only the virtual device registry; physical device control is not supported.
 - QoS 0, non-retained messages are used for high-volume simulation samples.
 - MQTT is optional. Set `MQTT_HOST` and `MQTT_PORT`; the bridge remains disabled when no host is configured.
 - The included Mosquitto configuration is for local development only. Do not expose anonymous MQTT listeners to the public internet.
