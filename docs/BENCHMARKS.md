@@ -2,14 +2,14 @@
 
 ## Automated CI microbenchmark — 2026-12-18
 
-The backend benchmark runner completed on a GitHub-hosted Linux CI runner using 10 simulation ticks per fleet size. It measured the in-memory Python simulation core, including telemetry synthesis, bounded history writes, rolling-MAD detector evaluation and rule evaluation.
+The backend benchmark runner completed on a GitHub-hosted Linux CI runner using 10 simulation ticks per fleet size (CI run 223, 2026-12-18). It measured the in-memory Python simulation core, including telemetry synthesis, bounded history writes, rolling-MAD detector evaluation and rule evaluation.
 
 | Virtual fleet | Telemetry samples emitted | Elapsed tick time | Samples/second | Mean tick | p95 tick |
 |---:|---:|---:|---:|---:|---:|
-| 100 | 1,000 | 0.0038 s | 263,239 | 0.380 ms | 0.503 ms |
-| 1,000 | 9,884 | 0.0379 s | 260,968 | 3.787 ms | 4.927 ms |
-| 10,000 | 99,462 | 0.4089 s | 243,264 | 40.886 ms | 56.189 ms |
-| 50,000 | 497,463 | 2.0879 s | 238,255 | 208.794 ms | 271.122 ms |
+| 100 | 1,000 | 0.0028 s | 358,399 | 0.279 ms | 0.364 ms |
+| 1,000 | 9,884 | 0.0278 s | 355,378 | 2.781 ms | 3.452 ms |
+| 10,000 | 99,462 | 0.2769 s | 359,151 | 27.694 ms | 35.342 ms |
+| 50,000 | 497,463 | 1.5968 s | 311,543 | 159.677 ms | 221.410 ms |
 
 The simulator completed the 50,000-device stretch fleet in the CI microbenchmark. Emitted sample counts are below the device-count × tick-count total because the model can place devices into offline state during the run.
 
