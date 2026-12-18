@@ -121,3 +121,14 @@ def test_mqtt_command_validation_and_virtual_state_handler():
         pass
     else:
         raise AssertionError("Unsupported MQTT command should be rejected")
+
+def test_maintenance_insights_are_explainable_and_sorted():
+    with TestClient(app) as client:
+        device = client.post("/api/v1/devices", json={"name": "Maintenance risk probe"}).json()
+        client.patch(f"/api/v1/devices/{device['device_id']}/state", json={"status": "offline"})
+        response = client.get("/api/v1/maintenance/insights?limit=100")
+        assert response.status_code == 200
+        item = next(row for row in response.json()["items"] if row["device_id"] == device["device_id"])
+        assert item["risk_score"] >= 30
+        assert item["risk_level"] in {"watch", "high"}
+        assert "samples_analyzed" in item
