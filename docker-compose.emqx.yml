@@ -1,0 +1,23 @@
+services:
+  emqx:
+    image: emqx/emqx:5.8.6
+    profiles: ["emqx"]
+    ports:
+      - "127.0.0.1:1884:1883"
+      - "127.0.0.1:18083:18083"
+    environment:
+      EMQX_DASHBOARD__DEFAULT_USERNAME: admin
+      EMQX_DASHBOARD__DEFAULT_PASSWORD: ${EMQX_DASHBOARD_PASSWORD:-nexus-local-only-password}
+    volumes:
+      - emqx_data:/opt/emqx/data
+    restart: unless-stopped
+
+  api:
+    environment:
+      MQTT_HOST: emqx
+      MQTT_PORT: 1883
+    depends_on:
+      - emqx
+
+volumes:
+  emqx_data:
