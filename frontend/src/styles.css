@@ -13,3 +13,5 @@
 .benchmark-command{margin:0 18px;padding:13px 14px;border:1px solid rgba(91,193,228,.2);border-radius:4px;background:#070e1d;overflow-x:auto}.benchmark-command code{font:10px 'IBM Plex Mono',monospace;color:#9ee9ff;white-space:nowrap}
 
 .energy-panel{margin-bottom:14px}.energy-scene{height:430px;position:relative}.energy-scene canvas{width:100%;height:100%;display:block}.energy-scene .scene-overlay{z-index:2}.energy-scene .top-left{top:15px;left:18px}.energy-scene .bottom-right{bottom:14px;right:18px}
+
+.risk-pill{display:inline-flex;align-items:center;padding:5px 7px;border-radius:3px;font:9px 'IBM Plex Mono',monospace;letter-spacing:.5px}.risk-pill.nominal{color:#72e4bd;background:rgba(67,187,143,.12);border:1px solid rgba(67,187,143,.22)}.risk-pill.watch{color:#ffd18b;background:rgba(205,145,61,.12);border:1px solid rgba(205,145,61,.24)}.risk-pill.high{color:#ff9caa;background:rgba(207,76,100,.12);border:1px solid rgba(207,76,100,.24)}
