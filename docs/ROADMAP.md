@@ -8,9 +8,12 @@
 - [x] Shared virtual-device registry and telemetry simulation loop
 - [x] Device relationship graph API and WebSocket snapshots
 - [x] Interactive 3D graph nodes and relationship edges
+- [x] Shared interactive 3D graph viewport on all non-domain workspaces
+- [x] Universe Explorer full-screen 3D graph workspace
 - [x] Interactive 3D Industrial Twin factory floor with selectable virtual assets
 - [x] Interactive 3D Smart City environment with selectable building/sensor assets
 - [x] Interactive 3D Energy Grid, Water Systems and Agriculture environments
+- [x] Predictive Maintenance workspace with explainable condition-based risk ranking
 - [x] Device Registry workspace: create and inspect virtual devices
 - [x] Network Studio workspace: create directed device relationships
 - [x] Telemetry Engine workspace: inspect rolling telemetry history and signal trace
@@ -45,7 +48,8 @@
 - [ ] Typed site/zone/gateway/asset graph nodes and richer edge semantics
 - [ ] Calibrated domain physics for Energy Grid, Agriculture and Water Systems; current scenes are topology/telemetry visualizations
 - [ ] Transport, Smart Building and Environmental Lab 3D twins
-- [ ] Dedicated functional workflows for all remaining workspaces
+- [ ] Dedicated domain workflows and physics for Smart Buildings, Transportation, Environmental Lab and Edge Computing
+- [ ] Expand remaining workspace-specific controls and data interactions
 - [ ] WebGL instancing, LOD, frustum culling and measured 10k+ node rendering
 - [ ] Accessibility, responsive/mobile 3D fallbacks and browser E2E tests
 - [ ] Load test reports at 100, 1k, 5k, 10k, 20k and 50k virtual devices
