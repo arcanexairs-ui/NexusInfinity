@@ -132,3 +132,11 @@ def test_maintenance_insights_are_explainable_and_sorted():
         assert item["risk_score"] >= 30
         assert item["risk_level"] in {"watch", "high"}
         assert "samples_analyzed" in item
+
+    for invalid_payload in (b'[]', b' ' * 4097):
+        try:
+            bridge.handle_command("nexus/v1/commands/NX-TEST", invalid_payload)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid MQTT command payload should be rejected")
