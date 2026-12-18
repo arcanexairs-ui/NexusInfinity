@@ -20,7 +20,7 @@ def test_overview_and_device_registry():
         assert len(devices.json()["items"]) <= 10
 
 
-def test_device_creation():
+def test_device_creation_and_validation():
     with TestClient(app) as client:
         response = client.post("/api/v1/devices", json={
             "name": "Test temperature probe",
@@ -29,3 +29,45 @@ def test_device_creation():
         })
         assert response.status_code == 200
         assert response.json()["name"] == "Test temperature probe"
+        invalid = client.post("/api/v1/devices", json={"name": "Bad sensor", "device_type": "unknown_sensor"})
+        assert invalid.status_code == 422
+
+
+def test_graph_relationship_and_state_control():
+    with TestClient(app) as client:
+        first = client.post("/api/v1/devices", json={"name": "Graph source"}).json()
+        second = client.post("/api/v1/devices", json={"name": "Graph target"}).json()
+        edge = client.post(f"/api/v1/devices/{first['device_id']}/connect/{second['device_id']}")
+        assert edge.status_code == 200
+        graph = client.get("/api/v1/graph").json()
+        assert any(item["source"] == first["device_id"] and item["target"] == second["device_id"] for item in graph["edges"])
+        state = client.patch(f"/api/v1/devices/{first['device_id']}/state", json={"status": "maintenance"})
+        assert state.status_code == 200
+        assert state.json()["status"] == "maintenance"
+
+
+def test_anomaly_injection_history_and_scenario():
+    with TestClient(app) as client:
+        device = client.post("/api/v1/devices", json={"name": "Anomaly probe"}).json()
+        result = client.post(f"/api/v1/devices/{device['device_id']}/inject-anomaly")
+        assert result.status_code == 200
+        history = client.get(f"/api/v1/telemetry/history?device_id={device['device_id']}")
+        assert history.status_code == 200
+        assert history.json()["items"][-1]["quality"] == "injected"
+        scenario = client.post("/api/v1/simulation/scenario", json={"scenario": "anomaly_burst"})
+        assert scenario.status_code == 200
+        assert scenario.json()["scenario"] == "anomaly_burst"
+
+
+def test_automation_rule_creation():
+    with TestClient(app) as client:
+        response = client.post("/api/v1/automation/rules", json={
+            "name": "High temperature alert",
+            "metric": "temperature",
+            "operator": "gt",
+            "threshold": 50,
+            "action": "raise_alert",
+        })
+        assert response.status_code == 200
+        assert response.json()["name"] == "High temperature alert"
+        assert response.json()["enabled"] is True
