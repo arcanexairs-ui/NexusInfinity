@@ -112,7 +112,7 @@ function EnergyGridScene({ devices, selected, onSelect }: { devices: Device[]; s
     {visible.map((device,i) => {
       const p=positions[i], color=device.status==='online'?'#51e1c0':device.status==='maintenance'?'#ae8cff':'#ffad75', active=selected===device.device_id;
       return <group key={device.device_id} position={p}>
-        <mesh position={[0,.22,0]} onClick={event=>{event.stopPropagation();onSelect(device.device_id);}}><boxGeometry args={[.95,.45,.95]}/><meshStandardMaterial color={active?'#345d88':'#172e4c'} emissive={color} emissiveIntensity={active?.85:.22} metalness={.8}/></mesh>
+        <mesh position={[0,.22,0]} onClick={event=>{event.stopPropagation();onSelect(device.device_id);}}><boxGeometry args={[.95,.45,.95]}/><meshStandardMaterial color={active?'#345d88':'#172e4c'} emissive={color} emissiveIntensity={active ? 0.85 : 0.22} metalness={.8}/></mesh>
         <mesh position={[0,.85,0]}><cylinderGeometry args={[.07,.11,1.05,10]}/><meshStandardMaterial color="#6e8eaa" metalness={.8}/></mesh>
         <mesh position={[0,1.15,0]}><boxGeometry args={[1.25,.09,.12]}/><meshStandardMaterial color="#91b6cf" metalness={.9}/></mesh>
         <mesh position={[0,1.34,0]}><sphereGeometry args={[.09,12,12]}/><meshBasicMaterial color={color}/></mesh>
