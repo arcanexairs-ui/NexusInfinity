@@ -10,11 +10,13 @@
 - [x] Interactive 3D graph nodes and relationship edges
 - [x] Interactive 3D Industrial Twin factory floor with selectable virtual assets
 - [x] Interactive 3D Smart City environment with selectable building/sensor assets
+- [x] Interactive 3D Energy Grid, Water Systems and Agriculture environments
 - [x] Device Registry workspace: create and inspect virtual devices
 - [x] Network Studio workspace: create directed device relationships
 - [x] Telemetry Engine workspace: inspect rolling telemetry history and signal trace
 - [x] Anomaly Lab: inject synthetic outliers and inspect event stream
 - [x] Rolling median absolute deviation anomaly detector with per-device windows
+- [x] Explainable condition-based maintenance risk scoring API and workspace
 - [x] Automation Studio: threshold rules and virtual actions
 - [x] Dataset Generator: download synthetic CSV telemetry datasets
 - [x] Performance Lab: browser microbenchmark and reproducible backend CLI benchmark
@@ -41,7 +43,8 @@
 - [ ] Predictive maintenance features and explainability
 - [ ] Scenario timelines, deterministic seeds and replay
 - [ ] Typed site/zone/gateway/asset graph nodes and richer edge semantics
-- [ ] Domain-specific Energy Grid, Agriculture, Water Systems, Transport and Smart Building 3D twins
+- [ ] Calibrated domain physics for Energy Grid, Agriculture and Water Systems; current scenes are topology/telemetry visualizations
+- [ ] Transport, Smart Building and Environmental Lab 3D twins
 - [ ] Dedicated functional workflows for all remaining workspaces
 - [ ] WebGL instancing, LOD, frustum culling and measured 10k+ node rendering
 - [ ] Accessibility, responsive/mobile 3D fallbacks and browser E2E tests
