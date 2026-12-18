@@ -94,28 +94,48 @@ function App() {
   useEffect(() => {
     if (apiState !== 'online') return;
     const socketUrl = API.replace(/^http/, 'ws') + '/api/v1/stream';
-    const socket = new WebSocket(socketUrl);
-    socket.onmessage = event => {
-      try {
-        const message = JSON.parse(event.data);
-        if (message.type === 'infrastructure.snapshot') {
-          setOverview(message.overview);
-          setScenario(message.overview.scenario || 'normal');
-          setRunning(Boolean(message.overview.simulation_running));
-          const stateEvents = (message.events || []).filter((event: { event_type: string }) => event.event_type === 'device.state_changed');
-          if (stateEvents.length) {
-            setGraph(current => ({
-              ...current,
-              nodes: current.nodes.map(node => {
-                const event = stateEvents.find((item: { device_id: string; payload: Record<string, unknown> }) => item.device_id === node.id);
-                return event ? { ...node, status: String(event.payload.to || event.payload.status || node.status) } : node;
-              }),
-            }));
+    let socket: WebSocket | null = null;
+    let retryTimer: number | undefined;
+    let retryDelay = 1000;
+    let disposed = false;
+    const connect = () => {
+      if (disposed) return;
+      socket = new WebSocket(socketUrl);
+      socket.onopen = () => { retryDelay = 1000; };
+      socket.onmessage = event => {
+        try {
+          const message = JSON.parse(event.data);
+          if (message.type === 'infrastructure.snapshot') {
+            setOverview(message.overview);
+            setScenario(message.overview.scenario || 'normal');
+            setRunning(Boolean(message.overview.simulation_running));
+            const stateEvents = (message.events || []).filter((item: { event_type: string }) => item.event_type === 'device.state_changed');
+            if (stateEvents.length) {
+              setGraph(current => ({
+                ...current,
+                nodes: current.nodes.map(node => {
+                  const change = stateEvents.find((item: { device_id: string; payload: Record<string, unknown> }) => item.device_id === node.id);
+                  return change ? { ...node, status: String(change.payload.to || change.payload.status || node.status) } : node;
+                }),
+              }));
+            }
           }
+        } catch { /* Ignore malformed frames; the next snapshot will resynchronize. */ }
+      };
+      socket.onclose = () => {
+        if (!disposed) {
+          retryTimer = window.setTimeout(connect, retryDelay);
+          retryDelay = Math.min(retryDelay * 2, 15000);
         }
-      } catch { /* Ignore malformed transport frames; next snapshot will recover. */ }
+      };
+      socket.onerror = () => socket?.close();
     };
-    return () => socket.close();
+    connect();
+    return () => {
+      disposed = true;
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+      socket?.close();
+    };
   }, [apiState]);
   async function toggleSimulation() {
     setBusy(true);
