@@ -1,0 +1,25 @@
+# Implementation Roadmap
+
+- [x] Public repository foundation and project documentation
+- [x] React + TypeScript + Vite client foundation
+- [x] Initial holographic command-centre shell and 3D spatial preview
+- [x] FastAPI service and health endpoint
+- [x] Shared in-memory device registry
+- [x] Seeded virtual-device fleet endpoint
+- [x] Asynchronous telemetry simulation loop
+- [x] Device overview, events and metrics API
+- [x] Local Mosquitto Docker configuration
+- [x] Initial API tests
+- [ ] Verify backend tests in a local Python environment
+- [ ] Verify frontend typecheck and production build
+- [ ] Add persistent graph model and typed relationships
+- [ ] Add WebSocket live telemetry transport
+- [ ] Add MQTT publisher/subscriber integration and topic schema
+- [ ] Add scenario engine and deterministic replay
+- [ ] Add configurable automation rules
+- [ ] Add statistical anomaly detection and model comparison
+- [ ] Expand 3D scenes into selectable industrial/city/network environments
+- [ ] Implement remaining workspaces against shared APIs
+- [ ] Add local benchmark runner for 100–50,000 virtual devices
+- [ ] Add frontend/backend integration and end-to-end tests
+- [ ] Add production security, quotas and public cloud deployment
