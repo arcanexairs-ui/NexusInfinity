@@ -17,9 +17,52 @@ services:
     environment:
       MQTT_HOST: mosquitto
       MQTT_PORT: 1883
+      INFLUXDB_URL: http://influxdb:8086
+      INFLUXDB_TOKEN: ${INFLUXDB_TOKEN:-nexus-local-development-token}
+      INFLUXDB_ORG: nexus
+      INFLUXDB_BUCKET: telemetry
     depends_on:
       - mosquitto
+      - influxdb
+
+  influxdb:
+    image: influxdb:2.7
+    profiles: ["observability"]
+    ports:
+      - "127.0.0.1:8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: nexus
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUXDB_PASSWORD:-nexus-local-only-password}
+      DOCKER_INFLUXDB_INIT_ORG: nexus
+      DOCKER_INFLUXDB_INIT_BUCKET: telemetry
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUXDB_TOKEN:-nexus-local-development-token}
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+      - influxdb_config:/etc/influxdb2
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana-oss:11.5.2
+    profiles: ["observability"]
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-nexus-local-only-password}
+      INFLUXDB_ORG: nexus
+      INFLUXDB_BUCKET: telemetry
+      INFLUXDB_TOKEN: ${INFLUXDB_TOKEN:-nexus-local-development-token}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning
+    depends_on:
+      - influxdb
+    restart: unless-stopped
 
 volumes:
   mosquitto_data:
   mosquitto_log:
+  influxdb_data:
+  influxdb_config:
+  grafana_data:
