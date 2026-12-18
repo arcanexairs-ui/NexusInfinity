@@ -140,3 +140,12 @@ def test_maintenance_insights_are_explainable_and_sorted():
         assert item["risk_score"] >= 30
         assert item["risk_level"] in {"watch", "high"}
         assert "samples_analyzed" in item
+
+def test_device_creation_rejects_unknown_device_class():
+    with TestClient(app) as client:
+        response = client.post("/api/v1/devices", json={
+            "name": "Unknown class sensor",
+            "device_type": "unknown_sensor",
+            "location": "TEST-LAB",
+        })
+        assert response.status_code == 422
