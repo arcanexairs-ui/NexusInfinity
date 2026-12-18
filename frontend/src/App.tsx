@@ -5,7 +5,7 @@ import { OrbitControls, Stars, Float, Icosahedron, Sphere, Line } from '@react-t
 import { Activity, Cpu, Radio, Network, Gauge, Boxes, Zap, Search, Bell, Play, Pause, RotateCcw, ChevronRight, Signal, Server, Waves, ShieldCheck, AlertTriangle, Power } from 'lucide-react';
 
 type Device = { device_id: string; name: string; device_type: string; status: string; location: string; telemetry: Record<string, number>; health_score: number };
-type Overview = { device_count: number; online: number; offline: number; events_per_second: number; anomaly_count: number; simulation_running: boolean };
+type Overview = { device_count: number; online: number; offline: number; events_per_second: number; anomaly_count: number; simulation_running: boolean; scenario?: string };
 
 const API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 const workspaces = [
@@ -75,7 +75,9 @@ function App() {
     try {
       const [o, d, g] = await Promise.all([fetch(API + '/api/v1/overview'), fetch(API + '/api/v1/devices?limit=100'), fetch(API + '/api/v1/graph')]);
       if (!o.ok || !d.ok || !g.ok) throw new Error('API unavailable');
-      setOverview(await o.json());
+      const overviewData = await o.json();
+      setOverview(overviewData);
+      setScenario(overviewData.scenario || 'normal');
       setDevices((await d.json()).items);
       setGraph(await g.json());
       setApiState('online');
@@ -91,6 +93,7 @@ function App() {
         const message = JSON.parse(event.data);
         if (message.type === 'infrastructure.snapshot') {
           setOverview(message.overview);
+          setScenario(message.overview.scenario || 'normal');
           setRunning(Boolean(message.overview.simulation_running));
         }
       } catch { /* Ignore malformed transport frames; next snapshot will recover. */ }
