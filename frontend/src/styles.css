@@ -33,3 +33,5 @@ body{font-size:16px}.nav-item{font-size:14px}.subtitle{font-size:16px}.module-in
 
 body{font-size:18px}.panel-head h2{font-size:20px}.module-panel>.panel-head h2{font-size:19px}.module-copy{font-size:16px;line-height:1.75}.module-intro p{font-size:17px}.nav-item{font-size:15px}
 @media(max-width:760px){.module-copy{font-size:14px}.module-intro p{font-size:15px}}
+
+@media(max-width:760px){.transport-scene,.building-scene{height:320px}}
