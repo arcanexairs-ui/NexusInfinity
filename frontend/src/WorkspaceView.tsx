@@ -253,7 +253,9 @@ function FarmScene({ devices, selected, onSelect }: { devices: Device[]; selecte
 
 export default function WorkspaceView({ active, devices, graph, api, refresh }: Props) {
   const [events, setEvents] = useState<EventRecord[]>([]);
-  const [registryItems, setRegistryItems] = useState<Device[]>(devices);\n  const [registryFilter, setRegistryFilter] = useState('');\n  const [registryPage, setRegistryPage] = useState(0);
+  const [registryItems, setRegistryItems] = useState<Device[]>(devices);
+  const [registryFilter, setRegistryFilter] = useState('');
+  const [registryPage, setRegistryPage] = useState(0);
   const [samples, setSamples] = useState<Sample[]>([]);
   const [rules, setRules] = useState<Rule[]>([]);
   const [maintenance, setMaintenance] = useState<MaintenanceItem[]>([]);
