@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 const WorkspaceView = lazy(() => import('./WorkspaceView'));
 import { OrbitControls, Stars, Float, Icosahedron, Sphere, Line } from '@react-three/drei';
@@ -67,6 +67,7 @@ function App() {
   const [overview, setOverview] = useState<Overview>({ device_count: 0, online: 0, offline: 0, events_per_second: 0, anomaly_count: 0, simulation_running: false });
   const [running, setRunning] = useState(false);
   const [apiState, setApiState] = useState<'checking'|'online'|'offline'>('checking');
+  const lastGraphEventRef = useRef<string | null>(null);
   const [filter, setFilter] = useState('');
   const [busy, setBusy] = useState(false);
   const [scenario, setScenario] = useState('normal');
@@ -118,6 +119,12 @@ function App() {
                   return change ? { ...node, status: String(change.payload.to || change.payload.status || node.status) } : node;
                 }),
               }));
+            }
+            const structuralEvents = (message.events || []).filter((item: { event_id: string; event_type: string }) => item.event_type === 'device.registered' || item.event_type === 'graph.edge_created');
+            const newestGraphEvent = structuralEvents[0];
+            if (newestGraphEvent && newestGraphEvent.event_id !== lastGraphEventRef.current) {
+              lastGraphEventRef.current = newestGraphEvent.event_id;
+              void refresh();
             }
           }
         } catch { /* Ignore malformed frames; the next snapshot will resynchronize. */ }
