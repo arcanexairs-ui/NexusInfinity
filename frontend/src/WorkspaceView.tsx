@@ -37,7 +37,7 @@ async function postJson(url: string, body: unknown) {
 
 function FactoryScene({ devices, selected, onSelect }: { devices: Device[]; selected: string | null; onSelect: (id: string) => void }) {
   const visible = devices.slice(0, 16);
-  const anchors = visible.map((d, i) => [(i % 4 - 1.5) * 2.35, 0.12, (Math.floor(i / 4) - 1.5) * 2.35] as [number, number, number]);
+  const anchors = visible.map((_, i) => [(i % 4 - 1.5) * 2.35, 0.12, (Math.floor(i / 4) - 1.5) * 2.35] as [number, number, number]);
   return <Canvas camera={{ position: [11, 10, 13], fov: 42 }} dpr={[1, 1.6]}>
     <color attach="background" args={['#070b17']}/>
     <fog attach="fog" args={['#070b17', 18, 38]}/>
