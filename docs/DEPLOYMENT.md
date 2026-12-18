@@ -16,7 +16,7 @@ NEXUS is designed to be publicly accessible without Vercel Deployment Protection
 5. Copy the public service URL, for example `https://your-api-name.onrender.com`.
 6. Verify `/health` and `/docs` load publicly.
 
-The free instance may sleep after inactivity and take time to wake. Its in-memory device registry, automation rules and rolling telemetry history reset when the process restarts. This is acceptable for the initial public demo but not durable production storage.
+The free instance may sleep after inactivity and take time to wake. The API is configured to snapshot devices, automation rules and retained telemetry to SQLite; this can restore state after a process restart while the instance filesystem remains available. Render free filesystems are ephemeral and are not durable across redeploys or instance replacement, so this is not production-grade persistence.
 
 ## Vercel frontend
 1. Import this GitHub repository into Vercel.
