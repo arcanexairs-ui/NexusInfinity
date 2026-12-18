@@ -28,3 +28,5 @@ body{font-size:16px}.nav-item{font-size:14px}.subtitle{font-size:16px}.module-in
 @media(max-width:760px){.factory-scene,.city-scene,.energy-scene,.water-scene,.farm-scene,.explorer-scene{height:320px}.mini-graph-scene{height:220px}.module-intro p{font-size:14px}}
 
 .building-panel{margin-bottom:14px}.building-scene{height:430px;position:relative}.building-scene canvas{width:100%;height:100%;display:block}.building-scene .scene-overlay{z-index:2}.building-scene .top-left{top:15px;left:18px}.building-scene .bottom-right{bottom:14px;right:18px}
+
+.transport-panel{margin-bottom:14px}.transport-scene{height:430px;position:relative}.transport-scene canvas{width:100%;height:100%;display:block}.transport-scene .scene-overlay{z-index:2}.transport-scene .top-left{top:15px;left:18px}.transport-scene .bottom-right{bottom:14px;right:18px}
