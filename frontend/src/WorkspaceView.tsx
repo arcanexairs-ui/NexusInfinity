@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, AlertTriangle, Boxes, Cable, Database, Gauge, Plus, RefreshCw, ShieldAlert, Download, Play, Radio, Workflow } from 'lucide-react';
+import { Activity, AlertTriangle, Boxes, Cable, Database, Gauge, Plus, RefreshCw, ShieldAlert, Download, Play, Radio, Workflow, Wrench, Power } from 'lucide-react';
+import { Canvas } from '@react-three/fiber';
+import { Grid, Line, OrbitControls, Stars, Text } from '@react-three/drei';
 
 type Device = { device_id: string; name: string; device_type: string; status: string; location: string; telemetry: Record<string, number>; health_score: number };
 type Graph = { nodes: { id: string; label: string; kind: string; status: string; location: string }[]; edges: { source: string; target: string; kind: string }[] };
@@ -33,6 +35,40 @@ async function postJson(url: string, body: unknown) {
   return response.json();
 }
 
+function FactoryScene({ devices, selected, onSelect }: { devices: Device[]; selected: string | null; onSelect: (id: string) => void }) {
+  const visible = devices.slice(0, 16);
+  const anchors = visible.map((d, i) => [(i % 4 - 1.5) * 2.35, 0.12, (Math.floor(i / 4) - 1.5) * 2.35] as [number, number, number]);
+  return <Canvas camera={{ position: [11, 10, 13], fov: 42 }} dpr={[1, 1.6]}>
+    <color attach="background" args={['#070b17']}/>
+    <fog attach="fog" args={['#070b17', 18, 38]}/>
+    <ambientLight intensity={0.75}/>
+    <pointLight position={[4, 10, 5]} intensity={40} color="#59dfff"/>
+    <pointLight position={[-8, 5, -7]} intensity={26} color="#896aff"/>
+    <Stars radius={55} depth={30} count={900} factor={2.4} fade speed={0.25}/>
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-0.08,0]}><planeGeometry args={[24,24]}/><meshStandardMaterial color="#0a1426" metalness={0.35} roughness={0.8}/></mesh>
+    <Grid args={[24,24]} position={[0,-0.06,0]} cellColor="#1b5275" sectionColor="#347a9c" fadeDistance={28} infiniteGrid={false}/>
+    {anchors.slice(0, visible.length - 1).map((p,i) => <Line key={i} points={[p, anchors[i+1]]} color="#2d83a8" lineWidth={1.2} transparent opacity={0.55}/>)}
+    {visible.map((device,i) => {
+      const p = anchors[i];
+      const color = device.status === 'online' ? '#3fd6c0' : device.status === 'maintenance' ? '#a98aff' : '#ffad75';
+      const active = selected === device.device_id;
+      return <group key={device.device_id} position={p}>
+        <mesh position={[0,0.42,0]} onClick={event => {event.stopPropagation(); onSelect(device.device_id);}}>
+          <boxGeometry args={[1.35,0.82,1.15]}/>
+          <meshStandardMaterial color={active ? '#244e78' : '#142943'} emissive={color} emissiveIntensity={active ? 0.8 : 0.22} metalness={0.72} roughness={0.28}/>
+        </mesh>
+        <mesh position={[0,0.95,0]}><boxGeometry args={[0.95,0.18,0.82]}/><meshStandardMaterial color="#253e60" metalness={0.8} roughness={0.2}/></mesh>
+        <mesh position={[0.42,1.13,0.28]}><sphereGeometry args={[0.09,14,14]}/><meshBasicMaterial color={color}/></mesh>
+        <mesh position={[-0.4,0.85,-0.34]}><cylinderGeometry args={[0.13,0.13,0.48,16]}/><meshStandardMaterial color="#4e7297" metalness={0.8}/></mesh>
+        <Text position={[0,1.42,0]} fontSize={0.13} color={active ? '#ffffff' : '#9bdfff'} anchorX="center" anchorY="middle" maxWidth={2}>{device.name.slice(0,20)}</Text>
+      </group>;
+    })}
+    <mesh position={[0,0.18,-6.4]}><boxGeometry args={[11,0.3,0.55]}/><meshStandardMaterial color="#1b3552" metalness={0.7}/></mesh>
+    <mesh position={[0,0.5,-6.4]}><boxGeometry args={[10.4,0.25,0.12]}/><meshStandardMaterial color="#53d8ef" emissive="#2183a8" emissiveIntensity={1.2}/></mesh>
+    <OrbitControls enableDamping dampingFactor={0.06} minDistance={7} maxDistance={26} maxPolarAngle={Math.PI/2.05}/>
+  </Canvas>;
+}
+
 export default function WorkspaceView({ active, devices, graph, api, refresh }: Props) {
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [samples, setSamples] = useState<Sample[]>([]);
@@ -51,7 +87,7 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
   const [action, setAction] = useState('raise_alert');
   const [datasetCount, setDatasetCount] = useState('500');
   const [benchmarkCount, setBenchmarkCount] = useState('100000');
-  const [benchmark, setBenchmark] = useState<{ count: number; duration: number; rate: number } | null>(null);
+  const [benchmark, setBenchmark] = useState<{ count: number; duration: number; rate: number } | null>(null);\n  const [selectedAsset, setSelectedAsset] = useState<string | null>(null);
 
   useEffect(() => {
     setNotice('');
@@ -134,6 +170,11 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
 
   const heading = <div className="module-intro"><div className="eyebrow">NEXUS WORKSPACE / LIVE SHARED DATA</div><h2>{active}</h2><p>{descriptions[active] || 'A specialized environment connected to the NEXUS shared infrastructure model.'}</p></div>;
   const feedback = notice && <div className="module-notice">{notice}</div>;
+
+  if (active === 'Industrial Twin') {
+    const selected = devices.find(d => d.device_id === selectedAsset) || null;
+    return <>{heading}<section className="panel factory-panel"><div className="panel-head"><div><span className="eyebrow">SPATIAL INDUSTRIAL MODEL / PLANT A</span><h2>Factory floor · live virtual assets</h2></div><span className="panel-tag">INTERACTIVE 3D TWIN</span></div><div className="factory-scene"><FactoryScene devices={devices} selected={selectedAsset} onSelect={setSelectedAsset}/><div className="scene-overlay top-left"><span>PLANT A / LEVEL 01</span><small>ORBIT · ZOOM · SELECT EQUIPMENT</small></div><div className="scene-overlay bottom-right"><span>{devices.length} ASSETS IN CURRENT VIEW</span><small>SIMULATED INDUSTRIAL ENVIRONMENT</small></div></div></section><div className="module-grid"><section className="panel module-panel"><div className="panel-head"><h2>Asset inspection</h2><Wrench size={18}/></div>{selected ? <><div className="big-number">{selected.name}<small>{selected.device_id} · {selected.device_type}</small></div><div className="module-stats"><span>State <b>{selected.status}</b></span><span>Health <b>{selected.health_score}%</b></span><span>Site <b>{selected.location}</b></span></div><div className="module-form"><button className="button outline" onClick={() => runAction(async () => { const next = selected.status === 'online' ? 'maintenance' : 'online'; const response = await fetch(api + `/api/v1/devices/${selected.device_id}/state`, { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({status:next}) }); if (!response.ok) throw new Error('State update failed'); await refresh(); })}><Power size={14}/> Toggle online / maintenance</button></div></> : <p className="module-copy">Select a machine in the 3D plant to inspect its identity, telemetry class, health score and simulated operating state.</p>}</section><section className="panel module-panel"><div className="panel-head"><h2>Plant telemetry</h2><Activity size={18}/></div><div className="module-stats">{['temperature_sensor','vibration_sensor','energy_meter','pressure_sensor'].map(type => <span key={type}>{type.replaceAll('_',' ')} <b>{devices.filter(d => d.device_type === type).length}</b></span>)}</div><p className="module-copy">The 3D floor uses registered virtual sensors from the same infrastructure graph as the command centre. Start the simulation to animate live operating values.</p></section></div>{feedback}</>;
+  }
 
   if (active === 'Device Registry') return <>{heading}<div className="module-grid"><section className="panel module-panel"><div className="panel-head"><h2>Register a virtual asset</h2><Boxes size={18}/></div><div className="module-form"><label>DEVICE NAME<input value={deviceName} onChange={e => setDeviceName(e.target.value)}/></label><label>DEVICE CLASS<select value={deviceType} onChange={e => setDeviceType(e.target.value)}>{['temperature_sensor','humidity_sensor','pressure_sensor','vibration_sensor','energy_meter','flow_sensor','air_quality_sensor'].map(v => <option key={v}>{v}</option>)}</select></label><label>LOCATION / SITE<input value={location} onChange={e => setLocation(e.target.value)}/></label><button className="button primary" onClick={addDevice} disabled={busy}><Plus size={15}/> Register device</button></div></section><section className="panel module-panel"><div className="panel-head"><h2>Registry composition</h2><Database size={18}/></div><div className="big-number">{graph.nodes.length.toLocaleString()}<small>SHARED GRAPH NODES</small></div><div className="module-stats"><span>Online <b>{devices.filter(d => d.status === 'online').length}</b></span><span>Offline <b>{devices.filter(d => d.status === 'offline').length}</b></span><span>Edges <b>{graph.edges.length}</b></span></div></section></div><section className="panel module-panel"><div className="panel-head"><h2>Registered devices</h2><button className="button subtle" onClick={refresh}><RefreshCw size={14}/> Refresh registry</button></div><div className="table-wrap"><table><thead><tr><th>ASSET</th><th>CLASS</th><th>SITE</th><th>STATE</th><th>HEALTH</th></tr></thead><tbody>{devices.map(d => <tr key={d.device_id}><td><b>{d.name}</b><small>{d.device_id}</small></td><td>{d.device_type}</td><td>{d.location}</td><td>{d.status}</td><td>{d.health_score}%</td></tr>)}</tbody></table></div></section>{feedback}</>;
 
