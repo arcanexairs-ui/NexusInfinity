@@ -19,3 +19,5 @@
 .water-panel{margin-bottom:14px}.water-scene{height:430px;position:relative}.water-scene canvas{width:100%;height:100%;display:block}.water-scene .scene-overlay{z-index:2}.water-scene .top-left{top:15px;left:18px}.water-scene .bottom-right{bottom:14px;right:18px}
 
 .farm-panel{margin-bottom:14px}.farm-scene{height:430px;position:relative}.farm-scene canvas{width:100%;height:100%;display:block}.farm-scene .scene-overlay{z-index:2}.farm-scene .top-left{top:15px;left:18px}.farm-scene .bottom-right{bottom:14px;right:18px}
+
+.mini-graph-panel{margin:0 0 16px}.mini-graph-scene{height:260px;position:relative}.mini-graph-scene canvas{width:100%;height:100%;display:block}.mini-graph-scene .scene-overlay{z-index:2;top:12px;left:16px}.mini-graph-scene .scene-selection{bottom:10px;left:16px}
