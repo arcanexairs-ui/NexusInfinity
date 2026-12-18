@@ -27,7 +27,14 @@ npm run dev
 
 Open http://localhost:5173. API documentation is at http://localhost:8000/docs. If the API runs on another host, set `VITE_API_BASE_URL` in `frontend/.env.local`.
 
-## Start MQTT locally
+## Start the full application with Docker
+From the repository root:
+```powershell
+docker compose up --build
+```
+Open http://localhost:5173. The stack includes the static frontend, FastAPI, Mosquitto and a named SQLite data volume. The API is at http://localhost:8000.
+
+## Start MQTT separately
 From the repository root:
 ```powershell
 docker compose up -d mosquitto
@@ -61,8 +68,8 @@ npm run build
 ```
 
 ## Current engineering boundaries
-- The device registry, rules and rolling telemetry history are currently in-memory and reset when the API restarts.
-- MQTT and InfluxDB are optional outbound telemetry sinks. MQTT uses QoS 0; the app does not yet consume MQTT commands.
+- When `NEXUS_DB_PATH` is configured, the API writes a SQLite snapshot every 10 seconds and during graceful shutdown. The Docker stack uses a named volume. Public Render free storage is ephemeral, so its snapshot is not durable across all service replacements.
+- MQTT and InfluxDB are optional outbound telemetry sinks. MQTT uses QoS 0; the app does not yet consume MQTT commands. SQLite is optional local snapshot persistence.
 - The graph currently models virtual devices and directed relationships. Site, zone, gateway and asset node classes are planned.
 - The included Mosquitto configuration is localhost development-only. A public broker needs authentication, TLS, ACLs and quotas.
 - The public simulator must remain a virtual model and must not connect to real industrial control systems.
