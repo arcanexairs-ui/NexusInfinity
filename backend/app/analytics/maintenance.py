@@ -29,6 +29,8 @@ def build_maintenance_insights(engine: Any, limit: int = 100) -> list[dict[str, 
         anomaly_count = anomalies[device["device_id"]]
         risk = max(0.0, 100.0 - float(device["health_score"])) * 0.55
         risk += min(40.0, anomaly_count * 8.0)
+        if device.get("dependency_state", "healthy") == "degraded":
+            risk += 15.0
         if device["status"] == "offline":
             risk += 40.0
         elif device["status"] == "maintenance":
@@ -45,6 +47,8 @@ def build_maintenance_insights(engine: Any, limit: int = 100) -> list[dict[str, 
             "device_type": device["device_type"],
             "location": device["location"],
             "status": device["status"],
+            "dependency_state": device.get("dependency_state", "healthy"),
+            "upstream_dependencies": len(device.get("upstream_dependencies", [])),
             "health_score": device["health_score"],
             "risk_score": risk,
             "risk_level": level,
