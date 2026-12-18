@@ -1,0 +1,10 @@
+services:
+  api:
+    environment:
+      INFLUXDB_URL: http://influxdb:8086
+      INFLUXDB_TOKEN: ${INFLUXDB_TOKEN:-nexus-local-development-token}
+      INFLUXDB_ORG: nexus
+      INFLUXDB_BUCKET: telemetry
+    depends_on:
+      - mosquitto
+      - influxdb
