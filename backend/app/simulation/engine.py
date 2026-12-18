@@ -90,6 +90,8 @@ class SimulationEngine:
             raise ValueError("A device cannot be connected to itself")
         if source_id not in self.devices or target_id not in self.devices:
             raise KeyError("Device not found")
+        if target_id not in self.devices[source_id]["relationships"] and self._path_exists(target_id, source_id):
+            raise ValueError("Feed dependencies must form a directed acyclic graph")
         links = self.devices[source_id]["relationships"]
         if target_id not in links:
             links.append(target_id)
@@ -116,6 +118,21 @@ class SimulationEngine:
             self._event("device.state_changed", device_id, {"from": previous, "to": status, "source": "operator"})
             self._recompute_dependents(device_id)
         return self.public_device(device)
+
+    def _path_exists(self, start_id: str, target_id: str) -> bool:
+        stack = [start_id]
+        visited: set[str] = set()
+        while stack:
+            current = stack.pop()
+            if current == target_id:
+                return True
+            if current in visited:
+                continue
+            visited.add(current)
+            device = self.devices.get(current)
+            if device:
+                stack.extend(device.get("relationships", []))
+        return False
 
     def _refresh_dependency_state(self, device: dict[str, Any]) -> bool:
         device.setdefault("upstream_dependencies", [])
