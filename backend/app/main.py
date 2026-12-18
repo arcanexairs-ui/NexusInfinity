@@ -9,9 +9,9 @@ from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnec
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from app.simulation.engine import SimulationEngine
+from app.simulation.engine import SimulationEngine\nfrom app.messaging.mqtt_bridge import MqttTelemetryBridge
 
-engine = SimulationEngine()
+engine = SimulationEngine()\nmqtt_bridge = MqttTelemetryBridge()\nengine.telemetry_sink = mqtt_bridge.publish_telemetry\nengine.event_sink = mqtt_bridge.publish_event
 
 
 @asynccontextmanager
