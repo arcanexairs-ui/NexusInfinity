@@ -11,6 +11,7 @@ services:
     restart: unless-stopped
 
   api:
+    image: nexus-infinity-api:local
     build: ./backend
     ports:
       - "127.0.0.1:8000:8000"
@@ -24,6 +25,7 @@ services:
       - mosquitto
 
   frontend:
+    image: nexus-infinity-frontend:local
     build:
       context: ./frontend
       args:
