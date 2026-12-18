@@ -19,6 +19,8 @@ jobs:
         working-directory: backend
         env:
           PYTHONPATH: .
+      - run: python scripts/benchmark.py --device-counts 100 1000 --ticks 2
+        working-directory: backend
 
   frontend:
     runs-on: ubuntu-latest
