@@ -41,6 +41,12 @@ docker compose up -d mosquitto
 ```
 The API will publish telemetry when `MQTT_HOST` is configured. The Docker Compose API service configures it automatically.
 
+## Start optional Node-RED integration
+```powershell
+docker compose --profile integration up -d mosquitto nodered
+```
+Open http://localhost:1880. In Node-RED choose Menu → Import → select `infrastructure/nodered/nexus-flows.json` from the repository. Deploy the flow to inspect the simulator's MQTT telemetry and event topics. The broker hostname in the imported flow is `mosquitto`, which resolves inside the Compose network.
+
 ## Start the full local observability stack
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.observability.yml --profile observability up --build
