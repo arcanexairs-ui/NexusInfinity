@@ -10,7 +10,7 @@ The Unified Infrastructure Graph is the shared source of truth. The current grap
 4. Event processing evaluates automation rules, robust rolling-MAD anomaly detection and condition-based maintenance risk indicators.
 5. FastAPI and WebSocket transports expose the same state to React workspaces.
 6. React Three Fiber renders graph nodes and edges from the graph API; node selection is interactive.
-7. Optional MQTT bridge publishes simulated telemetry and events to a local broker.
+7. Optional MQTT bridge publishes simulated telemetry and events to a local broker; Node-RED can subscribe to the documented topics for visual flow composition.
 
 ## MQTT topic contract
 - `nexus/v1/telemetry/{device_id}`: one JSON telemetry record per simulated sample.
