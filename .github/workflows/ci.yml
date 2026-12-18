@@ -44,6 +44,8 @@ jobs:
       - run: docker compose -f docker-compose.yml -f docker-compose.observability.yml --profile observability config --quiet
       - run: docker compose --profile integration config --quiet
       - run: docker compose -f docker-compose.yml -f docker-compose.emqx.yml --profile emqx config --quiet
+      - run: python -m json.tool infrastructure/grafana/dashboards/nexus-overview.json > /dev/null
+      - run: python -m json.tool infrastructure/nodered/nexus-flows.json > /dev/null
       - run: docker build -t nexus-infinity-api:local ./backend
       - run: docker build -t nexus-infinity-frontend:local ./frontend
       - run: docker compose up -d
