@@ -24,7 +24,7 @@ class SimulationEngine:
     """Shared in-memory infrastructure graph and virtual telemetry runtime."""
 
     def __init__(self) -> None:
-        self.devices: dict[str, dict[str, Any]] = {}
+        self.devices: dict[str, dict[str, Any]] = {}\n        self.max_devices = 20000
         self.events: deque[dict[str, Any]] = deque(maxlen=2000)
         self.history: deque[dict[str, Any]] = deque(maxlen=20000)
         self.rules: dict[str, dict[str, Any]] = {}\n        self.telemetry_sink = None\n        self.event_sink = None
@@ -40,7 +40,7 @@ class SimulationEngine:
         return len(self.devices)
 
     def create_device(self, data: dict[str, Any]) -> dict[str, Any]:
-        device_id = f"NX-{uuid.uuid4().hex[:10].upper()}"
+        if self.device_count >= self.max_devices:\n            raise RuntimeError(f"Device capacity reached ({self.max_devices})")\n        device_id = f"NX-{uuid.uuid4().hex[:10].upper()}"
         kind = data.get("device_type", "temperature_sensor")
         if kind not in DEVICE_TYPES:
             raise ValueError(f"Unsupported device_type: {kind}")
