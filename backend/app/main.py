@@ -241,7 +241,6 @@ async def telemetry_stream(websocket: WebSocket):
 async def infrastructure_graph():
     return engine.graph()
 
-
 @app.get("/api/v1/time")
 async def server_time():
     return {"unix": time.time()}
