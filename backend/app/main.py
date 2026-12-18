@@ -76,11 +76,16 @@ async def create_device(payload: DeviceCreate):
         return engine.create_device(payload.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
 
 
 @app.post("/api/v1/devices/seed")
-async def seed_devices(count: int = Query(default=120, ge=1, le=10000)):
-    return {"created": engine.seed_devices(count), "total": engine.device_count}
+async def seed_devices(count: int = Query(default=120, ge=1, le=2000)):
+    try:
+        return {"created": engine.seed_devices(count), "total": engine.device_count}
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
 
 
 @app.post("/api/v1/devices/{source_id}/connect/{target_id}")
