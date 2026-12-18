@@ -76,5 +76,6 @@ jobs:
             sleep 2
           done
           curl -fsS -u admin:nexus-local-only-password http://127.0.0.1:3000/api/dashboards/uid/nexus-overview > /dev/null
+          curl -fsS -u admin:nexus-local-only-password http://127.0.0.1:3000/api/datasources/uid/nexus-influx > /dev/null
       - if: always()
         run: docker compose -f docker-compose.yml -f docker-compose.observability.yml --profile observability down -v
