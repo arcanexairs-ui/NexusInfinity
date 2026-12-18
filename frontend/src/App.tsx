@@ -61,6 +61,21 @@ function App() {
     } catch { setApiState('offline'); }
   }
   useEffect(() => { refresh(); const id = setInterval(refresh, 2500); return () => clearInterval(id); }, []);
+  useEffect(() => {
+    if (apiState !== 'online') return;
+    const socketUrl = API.replace(/^http/, 'ws') + '/api/v1/stream';
+    const socket = new WebSocket(socketUrl);
+    socket.onmessage = event => {
+      try {
+        const message = JSON.parse(event.data);
+        if (message.type === 'infrastructure.snapshot') {
+          setOverview(message.overview);
+          setRunning(Boolean(message.overview.simulation_running));
+        }
+      } catch { /* Ignore malformed transport frames; next snapshot will recover. */ }
+    };
+    return () => socket.close();
+  }, [apiState]);
   async function toggleSimulation() {
     setBusy(true);
     try {
