@@ -289,7 +289,7 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
     if (active === 'Anomaly Lab' || active === 'Security Observatory' || active === 'System Observatory' || active === 'Reliability Lab') {
       fetch(api + '/api/v1/events?limit=150').then(r => r.json()).then(v => setEvents(v.items || [])).catch(() => setEvents([]));
     }
-    if (active === 'Telemetry Engine' || active === 'Data Science Lab') {
+    if (active === 'Telemetry Engine' || active === 'Data Science Lab' || active === 'Environmental Lab') {
       fetch(api + '/api/v1/telemetry/history?limit=1000').then(r => r.json()).then(v => setSamples(v.items || [])).catch(() => setSamples([]));
     }
     if (active === 'Edge Computing') {
@@ -343,6 +343,21 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
       return { location, devices: rows.length, online: rows.filter(d => d.status === 'online').length, offline: rows.filter(d => d.status !== 'online').length, aggregate: aggregate as Record<string, number> };
     }).sort((a,b) => b.devices-a.devices);
   }, [edgeDevices, aggregationMode]);
+
+  const environmentalSummary = useMemo(() => {
+    const groups = new Map<string, Sample[]>();
+    samples.forEach(sample => {
+      const rows = groups.get(sample.metric) || [];
+      rows.push(sample);
+      groups.set(sample.metric, rows);
+    });
+    return [...groups.entries()].map(([metric, rows]) => {
+      const values = rows.map(row => row.value);
+      const mean = values.reduce((sum,value)=>sum+value,0)/Math.max(1,values.length);
+      const variance = values.reduce((sum,value)=>sum+(value-mean)**2,0)/Math.max(1,values.length);
+      return { metric, unit: rows.at(-1)?.unit || '', count: rows.length, mean, min: Math.min(...values), max: Math.max(...values), standardDeviation: Math.sqrt(variance), latest: values.at(-1) || 0 };
+    });
+  }, [samples]);
 
   const latestSamples = useMemo(() => samples.slice(-80), [samples]);
   const chartPoints = useMemo(() => {
@@ -452,6 +467,8 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
   const hasDedicatedScene = ['Industrial Twin','Smart City','Energy Grid','Water Systems','Agriculture','Smart Buildings','Transportation','Universe Explorer'].includes(active);
   const heading = <><div className="module-intro"><div className="eyebrow">NEXUS WORKSPACE / LIVE SHARED DATA</div><h2>{active}</h2><p>{descriptions[active] || 'A specialized environment connected to the NEXUS shared infrastructure model.'}</p></div>{!hasDedicatedScene && <section className="panel mini-graph-panel"><div className="panel-head"><div><span className="eyebrow">SPATIAL GRAPH / SHARED ASSET MODEL</span><h2>Live infrastructure topology</h2></div><span className="panel-tag">INTERACTIVE 3D</span></div><div className="mini-graph-scene"><GraphMiniScene graph={graph} selected={selectedAsset} onSelect={setSelectedAsset}/><div className="scene-overlay top-left"><span>{graph.nodes.length} GRAPH NODES / {graph.edges.length} EDGES</span><small>RENDERING UP TO 120 NODES · CLICK · ORBIT · ZOOM</small></div>{selectedAsset && <div className="scene-selection"><span>SELECTED NODE</span><b>{graph.nodes.find(n=>n.id===selectedAsset)?.label || selectedAsset}</b><button onClick={()=>setSelectedAsset(null)}>CLEAR</button></div>}</div></section>}</>;
   const feedback = notice && <div className="module-notice">{notice}</div>;
+
+  if (active === 'Environmental Lab') return <>{heading}<div className="module-grid">{environmentalSummary.map(item=><section className="panel module-panel" key={item.metric}><div className="panel-head"><h2>{item.metric.replaceAll('_',' ').toUpperCase()}</h2><Activity size={18}/></div><div className="big-number">{item.latest.toFixed(2)}<small>LATEST READING · {item.unit}</small></div><div className="module-stats"><span>Mean <b>{item.mean.toFixed(2)}</b></span><span>Range <b>{item.min.toFixed(2)}–{item.max.toFixed(2)}</b></span><span>σ <b>{item.standardDeviation.toFixed(3)}</b></span></div></section>)}</div><section className="panel module-panel"><div className="panel-head"><h2>Environmental observation set</h2><button className="button subtle" onClick={()=>runAction(async()=>{const r=await fetch(api+'/api/v1/telemetry/history?limit=5000');setSamples((await r.json()).items||[]);})}><RefreshCw size={14}/> Refresh samples</button></div><div className="module-stats"><span>Samples <b>{samples.length}</b></span><span>Metrics <b>{environmentalSummary.length}</b></span><span>Data source <b>SIMULATOR</b></span></div><p className="module-copy">Statistics are calculated from the retained synthetic telemetry window. They are descriptive summaries, not calibrated environmental measurements or regulatory air-quality assessments.</p></section>{feedback}</>;
 
   if (active === 'Edge Computing') return <>{heading}<div className="module-grid"><section className="panel module-panel"><div className="panel-head"><h2>Virtual edge gateway fabric</h2><Server size={18}/></div><div className="big-number">{gatewaySummary.length}<small>SIMULATED EDGE GATEWAYS BY LOCATION</small></div><div className="module-stats"><span>Devices aggregated <b>{edgeDevices.length}</b></span><span>Online <b>{edgeDevices.filter(d=>d.status==='online').length}</b></span><span>Offline / maintenance <b>{edgeDevices.filter(d=>d.status!=='online').length}</b></span></div></section><section className="panel module-panel"><div className="panel-head"><h2>Edge aggregation policy</h2><Workflow size={18}/></div><div className="module-form"><label>AGGREGATION FUNCTION<select value={aggregationMode} onChange={e=>setAggregationMode(e.target.value)}><option value="average">Arithmetic mean</option><option value="min">Minimum</option><option value="max">Maximum</option></select></label><p className="module-copy">The client groups the first 1,000 loaded virtual devices by site and computes a location-level metric summary. This is an interactive edge-processing demonstration, not a deployed gateway.</p></div></section></div><section className="panel module-panel"><div className="panel-head"><h2>Gateway aggregation table</h2><button className="button subtle" onClick={()=>runAction(async()=>{const r=await fetch(api+'/api/v1/devices?limit=1000');setEdgeDevices((await r.json()).items||[]);})}><RefreshCw size={14}/> Refresh edge snapshot</button></div><div className="table-wrap"><table><thead><tr><th>VIRTUAL GATEWAY</th><th>DEVICES</th><th>ONLINE</th><th>DEGRADED</th><th>AGGREGATED TELEMETRY</th></tr></thead><tbody>{gatewaySummary.map(row=><tr key={row.location}><td><b>{row.location} EDGE NODE</b><small>LOCAL AGGREGATION ZONE</small></td><td>{row.devices}</td><td>{row.online}</td><td>{row.offline}</td><td className="mono">{Object.entries(row.aggregate).map(([metric,value])=>metric+' '+value.toFixed(2)).join(' · ')}</td></tr>)}</tbody></table></div></section>{feedback}</>;
 
