@@ -87,7 +87,8 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
   const [action, setAction] = useState('raise_alert');
   const [datasetCount, setDatasetCount] = useState('500');
   const [benchmarkCount, setBenchmarkCount] = useState('100000');
-  const [benchmark, setBenchmark] = useState<{ count: number; duration: number; rate: number } | null>(null);\n  const [selectedAsset, setSelectedAsset] = useState<string | null>(null);
+  const [benchmark, setBenchmark] = useState<{ count: number; duration: number; rate: number } | null>(null);
+  const [selectedAsset, setSelectedAsset] = useState<string | null>(null);
 
   useEffect(() => {
     setNotice('');
