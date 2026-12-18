@@ -7,6 +7,7 @@
 - [x] FastAPI backend and health/overview/device APIs
 - [x] Shared virtual-device registry and telemetry simulation loop
 - [x] Device relationship graph API and WebSocket snapshots
+- [x] Transitive upstream dependency degradation and recovery propagation
 - [x] Interactive 3D graph nodes and relationship edges
 - [x] Shared interactive 3D graph viewport on all non-domain workspaces
 - [x] Universe Explorer full-screen 3D graph workspace
