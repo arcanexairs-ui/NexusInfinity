@@ -127,7 +127,8 @@ function EnergyGridScene({ devices, selected, onSelect }: { devices: Device[]; s
 export default function WorkspaceView({ active, devices, graph, api, refresh }: Props) {
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [samples, setSamples] = useState<Sample[]>([]);
-  const [rules, setRules] = useState<Rule[]>([]);\n  const [maintenance, setMaintenance] = useState<MaintenanceItem[]>([]);
+  const [rules, setRules] = useState<Rule[]>([]);
+  const [maintenance, setMaintenance] = useState<MaintenanceItem[]>([]);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [deviceName, setDeviceName] = useState('New virtual sensor');
@@ -153,7 +154,10 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
     if (active === 'Telemetry Engine' || active === 'Data Science Lab') {
       fetch(api + '/api/v1/telemetry/history?limit=1000').then(r => r.json()).then(v => setSamples(v.items || [])).catch(() => setSamples([]));
     }
-    if (active === 'Predictive Maintenance') {\n      fetch(api + '/api/v1/maintenance/insights?limit=100').then(r => r.json()).then(v => setMaintenance(v.items || [])).catch(() => setMaintenance([]));\n    }\n    if (active === 'Automation Studio') {
+    if (active === 'Predictive Maintenance') {
+      fetch(api + '/api/v1/maintenance/insights?limit=100').then(r => r.json()).then(v => setMaintenance(v.items || [])).catch(() => setMaintenance([]));
+    }
+    if (active === 'Automation Studio') {
       fetch(api + '/api/v1/automation/rules').then(r => r.json()).then(v => setRules(v.items || [])).catch(() => setRules([]));
     }
   }, [active, api, devices.length, graph.edges.length]);
