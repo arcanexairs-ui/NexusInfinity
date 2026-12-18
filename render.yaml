@@ -12,3 +12,6 @@ services:
         value: 3.12.8
       - key: CORS_ORIGINS
         value: "*"
+
+      - key: NEXUS_DB_PATH
+        value: data/nexus.db
