@@ -99,6 +99,30 @@ function CityScene({ devices, selected, onSelect }: { devices: Device[]; selecte
   </Canvas>;
 }
 
+function EnergyGridScene({ devices, selected, onSelect }: { devices: Device[]; selected: string | null; onSelect: (id: string) => void }) {
+  const visible = devices.slice(0, 18);
+  const positions = visible.map((_,i) => [((i % 6) - 2.5) * 2.0, 0, (Math.floor(i / 6) - 1) * 3.1] as [number,number,number]);
+  return <Canvas camera={{ position: [12, 12, 15], fov: 43 }} dpr={[1,1.6]}>
+    <color attach="background" args={['#070b18']}/><fog attach="fog" args={['#070b18',19,40]}/>
+    <ambientLight intensity={.75}/><pointLight position={[3,12,6]} intensity={42} color="#63e5ff"/><pointLight position={[-10,5,-7]} intensity={24} color="#8b72ff"/>
+    <Stars radius={60} depth={35} count={1000} factor={2.2} fade speed={.2}/>
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.08,0]}><planeGeometry args={[25,18]}/><meshStandardMaterial color="#0b1426"/></mesh>
+    <Grid args={[25,18]} position={[0,-.06,0]} cellSize={1} sectionSize={5} cellColor="#1c4565" sectionColor="#315d85" fadeDistance={30}/>
+    {positions.slice(0,-1).map((p,i) => <Line key={i} points={[p,positions[i+1]]} color="#42d8f4" transparent opacity={.62} lineWidth={1.4}/>)}
+    {visible.map((device,i) => {
+      const p=positions[i], color=device.status==='online'?'#51e1c0':device.status==='maintenance'?'#ae8cff':'#ffad75', active=selected===device.device_id;
+      return <group key={device.device_id} position={p}>
+        <mesh position={[0,.22,0]} onClick={event=>{event.stopPropagation();onSelect(device.device_id);}}><boxGeometry args={[.95,.45,.95]}/><meshStandardMaterial color={active?'#345d88':'#172e4c'} emissive={color} emissiveIntensity={active?.85:.22} metalness={.8}/></mesh>
+        <mesh position={[0,.85,0]}><cylinderGeometry args={[.07,.11,1.05,10]}/><meshStandardMaterial color="#6e8eaa" metalness={.8}/></mesh>
+        <mesh position={[0,1.15,0]}><boxGeometry args={[1.25,.09,.12]}/><meshStandardMaterial color="#91b6cf" metalness={.9}/></mesh>
+        <mesh position={[0,1.34,0]}><sphereGeometry args={[.09,12,12]}/><meshBasicMaterial color={color}/></mesh>
+        <Text position={[0,1.65,0]} fontSize={.12} color="#b6edff" anchorX="center" anchorY="middle" maxWidth={1.8}>{device.name.slice(0,18)}</Text>
+      </group>;
+    })}
+    <OrbitControls enableDamping dampingFactor={.06} minDistance={8} maxDistance={27} maxPolarAngle={Math.PI/2.05}/>
+  </Canvas>;
+}
+
 export default function WorkspaceView({ active, devices, graph, api, refresh }: Props) {
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [samples, setSamples] = useState<Sample[]>([]);
@@ -201,6 +225,11 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
 
   const heading = <div className="module-intro"><div className="eyebrow">NEXUS WORKSPACE / LIVE SHARED DATA</div><h2>{active}</h2><p>{descriptions[active] || 'A specialized environment connected to the NEXUS shared infrastructure model.'}</p></div>;
   const feedback = notice && <div className="module-notice">{notice}</div>;
+
+  if (active === 'Energy Grid') {
+    const selected = devices.find(d => d.device_id === selectedAsset) || null;
+    return <>{heading}<section className="panel energy-panel"><div className="panel-head"><div><span className="eyebrow">POWER DISTRIBUTION MODEL / GRID SECTOR 01</span><h2>Energy grid · virtual substation network</h2></div><span className="panel-tag">INTERACTIVE 3D GRID</span></div><div className="energy-scene"><EnergyGridScene devices={devices} selected={selectedAsset} onSelect={setSelectedAsset}/><div className="scene-overlay top-left"><span>GRID SECTOR / 01</span><small>SELECT NODES · ORBIT · ZOOM</small></div><div className="scene-overlay bottom-right"><span>{devices.length} GRID ASSETS</span><small>SIMULATED NETWORK TOPOLOGY</small></div></div></section><div className="module-grid"><section className="panel module-panel"><div className="panel-head"><h2>Grid asset inspector</h2><Power size={18}/></div>{selected ? <><div className="big-number">{selected.name}<small>{selected.device_id} · {selected.device_type}</small></div><div className="module-stats"><span>State <b>{selected.status}</b></span><span>Health <b>{selected.health_score}%</b></span><span>Telemetry <b>{Object.values(selected.telemetry)[0]?.toFixed(2) ?? '—'}</b></span></div></> : <p className="module-copy">Select a virtual grid node to inspect its sensor class, latest reading and simulated health.</p>}</section><section className="panel module-panel"><div className="panel-head"><h2>Grid composition</h2><Activity size={18}/></div><div className="module-stats"><span>Energy meters <b>{devices.filter(d=>d.device_type==='energy_meter').length}</b></span><span>Pressure sensors <b>{devices.filter(d=>d.device_type==='pressure_sensor').length}</b></span><span>Graph edges <b>{graph.edges.length}</b></span></div><p className="module-copy">This view is a topology and telemetry visualization. Electrical load flow, protection coordination and power-system equations are not yet modeled.</p></section></div>{feedback}</>;
+  }
 
   if (active === 'Smart City') {
     const selected = devices.find(d => d.device_id === selectedAsset) || null;
