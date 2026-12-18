@@ -1,0 +1,124 @@
+[
+  {
+    "id": "nexus-broker",
+    "type": "mqtt-broker",
+    "name": "NEXUS Mosquitto",
+    "broker": "mosquitto",
+    "port": "1883",
+    "clientid": "nexus-nodered",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "5",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "closeTopic": "",
+    "closeQos": "0",
+    "closePayload": "",
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": ""
+  },
+  {
+    "id": "telemetry-in",
+    "type": "mqtt in",
+    "z": "nexus-telemetry-flow",
+    "name": "NEXUS telemetry stream",
+    "topic": "nexus/v1/telemetry/+",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "nexus-broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 190,
+    "y": 120,
+    "wires": [
+      [
+        "normalize-telemetry"
+      ]
+    ]
+  },
+  {
+    "id": "normalize-telemetry",
+    "type": "function",
+    "z": "nexus-telemetry-flow",
+    "name": "Validate and normalize sample",
+    "func": "const sample = msg.payload;\nif (!sample || typeof sample.device_id !== 'string' || typeof sample.metric !== 'string' || typeof sample.value !== 'number') return null;\nmsg.payload = { ...sample, node_red_received_at: Date.now(), pipeline: 'nexus-node-red' };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 120,
+    "wires": [
+      [
+        "telemetry-debug"
+      ]
+    ]
+  },
+  {
+    "id": "telemetry-debug",
+    "type": "debug",
+    "z": "nexus-telemetry-flow",
+    "name": "Normalized telemetry",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 740,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "events-in",
+    "type": "mqtt in",
+    "z": "nexus-telemetry-flow",
+    "name": "NEXUS event stream",
+    "topic": "nexus/v1/events",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "nexus-broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 180,
+    "y": 220,
+    "wires": [
+      [
+        "events-debug"
+      ]
+    ]
+  },
+  {
+    "id": "events-debug",
+    "type": "debug",
+    "z": "nexus-telemetry-flow",
+    "name": "Infrastructure events",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 450,
+    "y": 220,
+    "wires": []
+  },
+  {
+    "id": "nexus-telemetry-flow",
+    "type": "tab",
+    "label": "NEXUS telemetry integration",
+    "disabled": false,
+    "info": "Read-only MQTT flow for inspecting virtual telemetry and event envelopes emitted by NEXUS."
+  }
+]
