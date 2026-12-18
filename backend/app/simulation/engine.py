@@ -98,6 +98,7 @@ class SimulationEngine:
             if source_id not in target["upstream_dependencies"]:
                 target["upstream_dependencies"].append(source_id)
             self._refresh_dependency_state(target)
+            self._recompute_dependents(target_id)
             self._event("graph.edge_created", source_id, {"target": target_id, "kind": "feeds"})
         return {"source": source_id, "target": target_id, "kind": "feeds"}
 
@@ -114,20 +115,34 @@ class SimulationEngine:
             self._recompute_dependents(device_id)
         return self.public_device(device)
 
-    def _refresh_dependency_state(self, device: dict[str, Any]) -> None:
+    def _refresh_dependency_state(self, device: dict[str, Any]) -> bool:
         device.setdefault("upstream_dependencies", [])
         upstream = device.get("upstream_dependencies", [])
-        degraded = [source for source in upstream if self.devices.get(source, {}).get("status") != "online"]
+        degraded = [
+            source for source in upstream
+            if self.devices.get(source, {}).get("status") != "online"
+            or self.devices.get(source, {}).get("dependency_state", "healthy") == "degraded"
+        ]
         next_state = "degraded" if degraded else "healthy"
         previous = device.get("dependency_state", "healthy")
         device["dependency_state"] = next_state
         if previous != next_state:
             self._event("device.dependency_state_changed", device["device_id"], {"state": next_state, "degraded_upstream": degraded})
+            return True
+        return False
 
     def _recompute_dependents(self, source_id: str) -> None:
-        for device in self.devices.values():
-            if source_id in device.get("upstream_dependencies", []):
-                self._refresh_dependency_state(device)
+        queue = [source_id]
+        visited: set[str] = set()
+        while queue:
+            current = queue.pop(0)
+            if current in visited:
+                continue
+            visited.add(current)
+            for device in self.devices.values():
+                if current in device.get("upstream_dependencies", []):
+                    if self._refresh_dependency_state(device):
+                        queue.append(device["device_id"])
 
     def add_rule(self, data: dict[str, Any]) -> dict[str, Any]:
         if data["metric"] not in {v[0] for v in DEVICE_TYPES.values()}:
