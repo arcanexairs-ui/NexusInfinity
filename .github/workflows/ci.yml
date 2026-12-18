@@ -59,3 +59,18 @@ jobs:
           curl -fsS http://127.0.0.1:5173/ > /dev/null
       - if: always()
         run: docker compose down -v
+      - name: Smoke-test InfluxDB and provisioned Grafana dashboard
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.observability.yml --profile observability up -d
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8086/health > /dev/null; then break; fi
+            sleep 2
+          done
+          for attempt in $(seq 1 60); do
+            if curl -fsS -u admin:nexus-local-only-password http://127.0.0.1:3000/api/health > /dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8086/health
+          curl -fsS -u admin:nexus-local-only-password http://127.0.0.1:3000/api/dashboards/uid/nexus-overview > /dev/null
+      - if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.observability.yml --profile observability down -v
