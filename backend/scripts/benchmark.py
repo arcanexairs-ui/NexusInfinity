@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import random
 import statistics
 import sys
@@ -33,7 +34,7 @@ def benchmark(device_count: int, ticks: int) -> dict[str, float | int]:
 
     total_seconds = sum(durations)
     ordered = sorted(durations)
-    p95_index = min(len(ordered) - 1, max(0, int(len(ordered) * 0.95) - 1))
+    p95_index = min(len(ordered) - 1, max(0, math.ceil(len(ordered) * 0.95) - 1))
     return {
         "devices": device_count,
         "ticks": ticks,
