@@ -149,3 +149,18 @@ def test_device_creation_rejects_unknown_device_class():
             "location": "TEST-LAB",
         })
         assert response.status_code == 422
+
+def test_api_dependency_edge_propagates_and_appears_in_graph():
+    with TestClient(app) as client:
+        source = client.post("/api/v1/devices", json={"name": "API upstream source"}).json()
+        target = client.post("/api/v1/devices", json={"name": "API downstream target"}).json()
+        edge = client.post(f"/api/v1/devices/{source['device_id']}/connect/{target['device_id']}")
+        assert edge.status_code == 200
+        assert edge.json()["kind"] == "feeds"
+
+        changed = client.patch(f"/api/v1/devices/{source['device_id']}/state", json={"status": "offline"})
+        assert changed.status_code == 200
+        graph = client.get("/api/v1/graph").json()
+        target_node = next(node for node in graph["nodes"] if node["id"] == target["device_id"])
+        assert target_node["dependency_state"] == "degraded"
+        assert client.get("/api/v1/overview").json()["degraded"] >= 1
