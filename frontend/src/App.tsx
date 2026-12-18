@@ -71,19 +71,26 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [scenario, setScenario] = useState('normal');
 
-  async function refresh() {
+  async function refreshLight() {
     try {
-      const [o, d, g] = await Promise.all([fetch(API + '/api/v1/overview'), fetch(API + '/api/v1/devices?limit=100'), fetch(API + '/api/v1/graph')]);
-      if (!o.ok || !d.ok || !g.ok) throw new Error('API unavailable');
+      const [o, d] = await Promise.all([fetch(API + '/api/v1/overview'), fetch(API + '/api/v1/devices?limit=100')]);
+      if (!o.ok || !d.ok) throw new Error('API unavailable');
       const overviewData = await o.json();
       setOverview(overviewData);
       setScenario(overviewData.scenario || 'normal');
       setDevices((await d.json()).items);
-      setGraph(await g.json());
       setApiState('online');
     } catch { setApiState('offline'); }
   }
-  useEffect(() => { refresh(); const id = setInterval(refresh, 2500); return () => clearInterval(id); }, []);
+  async function refresh() {
+    await refreshLight();
+    try {
+      const response = await fetch(API + '/api/v1/graph');
+      if (!response.ok) throw new Error('Graph API unavailable');
+      setGraph(await response.json());
+    } catch { /* Keep the last valid graph snapshot during transient failures. */ }
+  }
+  useEffect(() => { refresh(); const id = setInterval(refreshLight, 2500); return () => clearInterval(id); }, []);
   useEffect(() => {
     if (apiState !== 'online') return;
     const socketUrl = API.replace(/^http/, 'ws') + '/api/v1/stream';
