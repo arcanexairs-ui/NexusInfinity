@@ -8,7 +8,6 @@ import uuid
 from collections import deque
 from typing import Any
 
-
 DEVICE_TYPES = {
     "temperature_sensor": ("temperature", 22.0, 8.0, "°C"),
     "humidity_sensor": ("humidity", 48.0, 18.0, "%"),
@@ -18,17 +17,20 @@ DEVICE_TYPES = {
     "flow_sensor": ("flow", 35.0, 12.0, "L/min"),
     "air_quality_sensor": ("air_quality", 42.0, 15.0, "AQI"),
 }
+SCENARIOS = {"normal", "anomaly_burst", "partial_outage"}
 
 
 class SimulationEngine:
-    """In-memory shared virtual-device registry and deterministic-rate telemetry loop."""
+    """Shared in-memory infrastructure graph and virtual telemetry runtime."""
 
     def __init__(self) -> None:
         self.devices: dict[str, dict[str, Any]] = {}
-        self.events: deque[dict[str, Any]] = deque(maxlen=1000)
+        self.events: deque[dict[str, Any]] = deque(maxlen=2000)
+        self.history: deque[dict[str, Any]] = deque(maxlen=20000)
+        self.rules: dict[str, dict[str, Any]] = {}
         self.running = False
+        self.scenario = "normal"
         self._task: asyncio.Task | None = None
-        self._last_tick = time.monotonic()
         self._events_total = 0
         self._recent_rates: deque[tuple[float, int]] = deque(maxlen=30)
         self.seed_devices(24)
@@ -40,35 +42,35 @@ class SimulationEngine:
     def create_device(self, data: dict[str, Any]) -> dict[str, Any]:
         device_id = f"NX-{uuid.uuid4().hex[:10].upper()}"
         kind = data.get("device_type", "temperature_sensor")
-        metric, baseline, amplitude, unit = DEVICE_TYPES.get(kind, DEVICE_TYPES["temperature_sensor"])
+        if kind not in DEVICE_TYPES:
+            raise ValueError(f"Unsupported device_type: {kind}")
+        metric, baseline, amplitude, unit = DEVICE_TYPES[kind]
+        now = time.time()
         device = {
-            "device_id": device_id,
-            "name": data["name"],
-            "device_type": kind,
-            "location": data.get("location", "LAB-01"),
-            "status": "online",
-            "health_score": random.randint(88, 100),
-            "telemetry": {metric: round(baseline, 2)},
+            "device_id": device_id, "name": data["name"], "device_type": kind,
+            "location": data.get("location", "LAB-01"), "status": "online",
+            "health_score": random.randint(88, 100), "telemetry": {metric: round(baseline, 2)},
             "telemetry_meta": {"metric": metric, "unit": unit, "baseline": baseline, "amplitude": amplitude},
-            "created_at": time.time(),
-            "last_seen": time.time(),
-            "relationships": [],
+            "created_at": now, "last_seen": now, "relationships": [],
         }
         self.devices[device_id] = device
         self._event("device.registered", device_id, {"name": device["name"], "type": kind})
-        return device
+        return self.public_device(device)
+
+    @staticmethod
+    def public_device(device: dict[str, Any]) -> dict[str, Any]:
+        return {k: v for k, v in device.items() if k != "telemetry_meta"}
 
     def seed_devices(self, count: int) -> int:
-        created = 0
         kinds = list(DEVICE_TYPES)
-        for index in range(count):
+        for _ in range(count):
+            kind = random.choice(kinds)
             self.create_device({
-                "name": f"{random.choice(['Atlas', 'Helios', 'Axiom', 'Vector', 'Orion', 'Vega'])} {random.choice(kinds).replace('_', ' ').title()} {self.device_count + 1:05d}",
-                "device_type": random.choice(kinds),
+                "name": f"{random.choice(['Atlas', 'Helios', 'Axiom', 'Vector', 'Orion', 'Vega'])} {kind.replace('_', ' ').title()} {self.device_count + 1:05d}",
+                "device_type": kind,
                 "location": random.choice(["PLANT-A", "PLANT-B", "CITY-01", "GRID-02", "AGRI-01"]),
             })
-            created += 1
-        return created
+        return count
 
     def connect_devices(self, source_id: str, target_id: str) -> dict[str, Any]:
         if source_id == target_id:
@@ -81,38 +83,106 @@ class SimulationEngine:
             self._event("graph.edge_created", source_id, {"target": target_id})
         return {"source": source_id, "target": target_id, "kind": "connected-to"}
 
+    def set_device_state(self, device_id: str, status: str) -> dict[str, Any]:
+        if status not in {"online", "offline", "maintenance"}:
+            raise ValueError("status must be online, offline, or maintenance")
+        device = self.devices.get(device_id)
+        if device is None:
+            raise KeyError(device_id)
+        previous = device["status"]
+        device["status"] = status
+        if previous != status:
+            self._event("device.state_changed", device_id, {"from": previous, "to": status, "source": "operator"})
+        return self.public_device(device)
+
+    def add_rule(self, data: dict[str, Any]) -> dict[str, Any]:
+        if data["metric"] not in {v[0] for v in DEVICE_TYPES.values()}:
+            raise ValueError("Unknown telemetry metric")
+        if data["operator"] not in {"gt", "lt"}:
+            raise ValueError("operator must be gt or lt")
+        if data["action"] not in {"raise_alert", "set_maintenance"}:
+            raise ValueError("Unsupported automation action")
+        rule_id = f"RULE-{uuid.uuid4().hex[:8].upper()}"
+        rule = {"rule_id": rule_id, **data, "enabled": True, "trigger_count": 0, "created_at": time.time()}
+        self.rules[rule_id] = rule
+        self._event("automation.rule_created", None, {"rule_id": rule_id, "name": rule["name"]})
+        return rule
+
+    def evaluate_rules(self, device: dict[str, Any], metric: str, value: float) -> None:
+        for rule in self.rules.values():
+            if not rule["enabled"] or rule["metric"] != metric:
+                continue
+            triggered = value > rule["threshold"] if rule["operator"] == "gt" else value < rule["threshold"]
+            if not triggered:
+                continue
+            rule["trigger_count"] += 1
+            self._event("automation.rule_triggered", device["device_id"], {
+                "rule_id": rule["rule_id"], "metric": metric, "value": value,
+                "threshold": rule["threshold"], "action": rule["action"],
+            })
+            if rule["action"] == "set_maintenance":
+                device["status"] = "maintenance"
+
+    def inject_anomaly(self, device_id: str, multiplier: float = 4.0) -> dict[str, Any]:
+        device = self.devices.get(device_id)
+        if device is None:
+            raise KeyError(device_id)
+        meta = device["telemetry_meta"]
+        metric = meta["metric"]
+        value = meta["baseline"] + meta["amplitude"] * multiplier
+        device["telemetry"] = {metric: round(value, 3)}
+        device["last_seen"] = time.time()
+        self.history.append({"device_id": device_id, "metric": metric, "value": round(value, 3), "unit": meta["unit"], "timestamp": time.time(), "quality": "injected"})
+        self._event("telemetry.anomaly", device_id, {"metric": metric, "value": round(value, 3), "unit": meta["unit"], "method": "operator_injection"})
+        self.evaluate_rules(device, metric, value)
+        return {"device_id": device_id, "metric": metric, "value": round(value, 3), "unit": meta["unit"]}
+
     def get_device(self, device_id: str) -> dict[str, Any] | None:
-        return self.devices.get(device_id)
+        device = self.devices.get(device_id)
+        return self.public_device(device) if device else None
 
     def list_devices(self, limit: int = 100, offset: int = 0) -> list[dict[str, Any]]:
-        values = list(self.devices.values())[offset:offset + limit]
-        return [{k: v for k, v in item.items() if k != "telemetry_meta"} for item in values]
+        return [self.public_device(d) for d in list(self.devices.values())[offset:offset + limit]]
+
+    def graph(self) -> dict[str, Any]:
+        nodes = [{"id": d["device_id"], "label": d["name"], "kind": d["device_type"], "status": d["status"], "location": d["location"]} for d in self.devices.values()]
+        edges = [{"source": d["device_id"], "target": target, "kind": "connected-to"} for d in self.devices.values() for target in d["relationships"] if target in self.devices]
+        return {"nodes": nodes, "edges": edges}
 
     def overview(self) -> dict[str, Any]:
-        online = sum(1 for d in self.devices.values() if d["status"] == "online")
+        online = sum(d["status"] == "online" for d in self.devices.values())
         now = time.monotonic()
         while self._recent_rates and now - self._recent_rates[0][0] > 5:
             self._recent_rates.popleft()
         elapsed = max(1.0, now - self._recent_rates[0][0]) if self._recent_rates else 1.0
-        events = sum(n for _, n in self._recent_rates)
         return {
-            "device_count": self.device_count,
-            "online": online,
-            "offline": self.device_count - online,
-            "events_per_second": round(events / elapsed, 1),
-            "anomaly_count": sum(1 for e in self.events if e["event_type"] == "telemetry.anomaly"),
-            "simulation_running": self.running,
+            "device_count": self.device_count, "online": online,
+            "offline": sum(d["status"] == "offline" for d in self.devices.values()),
+            "maintenance": sum(d["status"] == "maintenance" for d in self.devices.values()),
+            "events_per_second": round(sum(n for _, n in self._recent_rates) / elapsed, 1),
+            "anomaly_count": sum(e["event_type"] == "telemetry.anomaly" for e in self.events),
+            "simulation_running": self.running, "scenario": self.scenario,
         }
 
     def metrics(self) -> dict[str, Any]:
-        return {"events_total": self._events_total, "device_count": self.device_count, "running": self.running}
+        return {"events_total": self._events_total, "device_count": self.device_count, "history_points": len(self.history), "running": self.running, "scenario": self.scenario}
 
     def recent_events(self, limit: int = 50) -> list[dict[str, Any]]:
         return list(self.events)[-limit:][::-1]
 
+    def telemetry_history(self, device_id: str | None = None, limit: int = 500) -> list[dict[str, Any]]:
+        rows = [row for row in self.history if device_id is None or row["device_id"] == device_id]
+        return rows[-limit:]
+
+    def set_scenario(self, scenario: str) -> dict[str, Any]:
+        if scenario not in SCENARIOS:
+            raise ValueError(f"scenario must be one of: {', '.join(sorted(SCENARIOS))}")
+        self.scenario = scenario
+        self._event("simulation.scenario_changed", None, {"scenario": scenario})
+        return {"scenario": scenario, "running": self.running}
+
     def _event(self, event_type: str, device_id: str | None, payload: dict[str, Any]) -> None:
-        event = {"event_id": uuid.uuid4().hex, "event_type": event_type, "device_id": device_id, "timestamp": time.time(), "payload": payload}
-        self.events.append(event)
+        self.events.append({"event_id": uuid.uuid4().hex, "event_type": event_type, "device_id": device_id, "timestamp": time.time(), "payload": payload})
 
     async def start(self) -> None:
         if self.running:
@@ -144,22 +214,29 @@ class SimulationEngine:
         now = time.time()
         emitted = 0
         for device in self.devices.values():
-            if random.random() < 0.003:
+            if self.scenario == "partial_outage" and random.random() < 0.01:
+                device["status"] = "offline"
+            elif self.scenario == "partial_outage" and device["status"] == "offline" and random.random() < 0.08:
+                device["status"] = "online"
+            elif self.scenario != "partial_outage" and random.random() < 0.001:
                 device["status"] = "offline" if device["status"] == "online" else "online"
-                self._event("device.state_changed", device["device_id"], {"status": device["status"]})
             if device["status"] != "online":
                 continue
             meta = device["telemetry_meta"]
             phase = now / 17 + int(device["device_id"][-2:], 16)
             value = meta["baseline"] + math.sin(phase) * meta["amplitude"] * 0.35 + random.gauss(0, meta["amplitude"] * 0.035)
-            anomaly = random.random() < 0.0008
-            if anomaly:
+            injected = self.scenario == "anomaly_burst" and random.random() < 0.08
+            injected = injected or random.random() < 0.0008
+            if injected:
                 value += meta["amplitude"] * random.choice([-3.5, 3.5])
             metric = meta["metric"]
-            device["telemetry"] = {metric: round(value, 3)}
+            rounded = round(value, 3)
+            device["telemetry"] = {metric: rounded}
             device["last_seen"] = now
-            if anomaly:
-                self._event("telemetry.anomaly", device["device_id"], {"metric": metric, "value": round(value, 3), "unit": meta["unit"], "method": "synthetic_injected_event"})
+            self.history.append({"device_id": device["device_id"], "metric": metric, "value": rounded, "unit": meta["unit"], "timestamp": now, "quality": "synthetic"})
+            if injected:
+                self._event("telemetry.anomaly", device["device_id"], {"metric": metric, "value": rounded, "unit": meta["unit"], "method": "synthetic_scenario"})
+            self.evaluate_rules(device, metric, value)
             emitted += 1
         self._events_total += emitted
         return emitted
