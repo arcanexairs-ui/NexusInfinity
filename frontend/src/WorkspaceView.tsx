@@ -36,6 +36,34 @@ async function postJson(url: string, body: unknown) {
   return response.json();
 }
 
+function GraphMiniScene({ graph, selected, onSelect }: { graph: Graph; selected: string | null; onSelect: (id: string) => void }) {
+  const nodes=graph.nodes.slice(0,120);
+  const positions=useMemo(()=>{
+    const map=new Map<string,[number,number,number]>();
+    nodes.forEach((node,i)=>{
+      const angle=i*2.39996, radius=1.2+Math.sqrt(i+1)*.25;
+      map.set(node.id,[Math.cos(angle)*radius,Math.sin(i*1.17)*.9,Math.sin(angle)*radius]);
+    });
+    return map;
+  },[nodes]);
+  const edges=graph.edges.filter(edge=>positions.has(edge.source)&&positions.has(edge.target)).slice(0,260);
+  return <Canvas camera={{position:[7,6,8],fov:48}} dpr={[1,1.4]}>
+    <color attach="background" args={['#070b17']}/><fog attach="fog" args={['#070b17',12,30]}/>
+    <ambientLight intensity={.75}/><pointLight position={[5,7,5]} intensity={28} color="#58dfff"/><pointLight position={[-6,-3,-5]} intensity={18} color="#9072ff"/>
+    <Stars radius={50} depth={30} count={650} factor={2.2} fade speed={.25}/>
+    {edges.map((edge,i)=><Line key={edge.source+edge.target+i} points={[positions.get(edge.source)!,positions.get(edge.target)!]} color="#387da8" transparent opacity={.4} lineWidth={.7}/>)}
+    {nodes.map(node=>{
+      const p=positions.get(node.id)!;
+      const color=node.status==='online'?'#55dfff':node.status==='maintenance'?'#b18aff':'#ffad75';
+      return <mesh key={node.id} position={p} onClick={event=>{event.stopPropagation();onSelect(node.id);}}>
+        <sphereGeometry args={[selected===node.id ? 0.09 : 0.045,10,10]}/>
+        <meshStandardMaterial color={selected===node.id?'#ffffff':color} emissive={color} emissiveIntensity={selected===node.id?2:.65}/>
+      </mesh>;
+    })}
+    <OrbitControls enableDamping dampingFactor={.07} minDistance={4} maxDistance={18}/>
+  </Canvas>;
+}
+
 function FactoryScene({ devices, selected, onSelect }: { devices: Device[]; selected: string | null; onSelect: (id: string) => void }) {
   const visible = devices.slice(0, 16);
   const anchors = visible.map((_, i) => [(i % 4 - 1.5) * 2.35, 0.12, (Math.floor(i / 4) - 1.5) * 2.35] as [number, number, number]);
@@ -276,7 +304,8 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
     setNotice(`Client-side numeric loop completed. Checksum ${checksum.toFixed(3)}. This is not a backend or MQTT benchmark.`);
   }
 
-  const heading = <div className="module-intro"><div className="eyebrow">NEXUS WORKSPACE / LIVE SHARED DATA</div><h2>{active}</h2><p>{descriptions[active] || 'A specialized environment connected to the NEXUS shared infrastructure model.'}</p></div>;
+  const hasDedicatedScene = ['Industrial Twin','Smart City','Energy Grid','Water Systems','Agriculture'].includes(active);
+  const heading = <><div className="module-intro"><div className="eyebrow">NEXUS WORKSPACE / LIVE SHARED DATA</div><h2>{active}</h2><p>{descriptions[active] || 'A specialized environment connected to the NEXUS shared infrastructure model.'}</p></div>{!hasDedicatedScene && <section className="panel mini-graph-panel"><div className="panel-head"><div><span className="eyebrow">SPATIAL GRAPH / SHARED ASSET MODEL</span><h2>Live infrastructure topology</h2></div><span className="panel-tag">INTERACTIVE 3D</span></div><div className="mini-graph-scene"><GraphMiniScene graph={graph} selected={selectedAsset} onSelect={setSelectedAsset}/><div className="scene-overlay top-left"><span>{graph.nodes.length} NODES / {graph.edges.length} EDGES</span><small>CLICK NODE · DRAG TO ORBIT · SCROLL TO ZOOM</small></div>{selectedAsset && <div className="scene-selection"><span>SELECTED NODE</span><b>{graph.nodes.find(n=>n.id===selectedAsset)?.label || selectedAsset}</b><button onClick={()=>setSelectedAsset(null)}>CLEAR</button></div>}</div></section>}</>;
   const feedback = notice && <div className="module-notice">{notice}</div>;
 
   if (active === 'Agriculture') {
