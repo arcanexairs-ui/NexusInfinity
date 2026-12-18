@@ -7,12 +7,12 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('/node_modules/three/')) return 'three-core';
-          if (id.includes('/node_modules/@react-three/fiber/')) return 'r3f-core';
-          if (id.includes('/node_modules/@react-three/drei/')) return 'r3f-drei';
-          if (id.includes('/node_modules/lucide-react/')) return 'icon-system';
-          if (id.includes('/node_modules/react-dom/') || id.includes('/node_modules/react/')) return 'react-core';
+        manualChunks: {
+          'three-core': ['three'],
+          'r3f-core': ['@react-three/fiber'],
+          'r3f-drei': ['@react-three/drei'],
+          'icon-system': ['lucide-react'],
+          'react-core': ['react', 'react-dom'],
         },
       },
     },
