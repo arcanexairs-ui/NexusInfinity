@@ -8,6 +8,8 @@ import uuid
 from collections import deque
 from typing import Any
 
+from app.analytics.anomaly import RollingMADDetector
+
 DEVICE_TYPES = {
     "temperature_sensor": ("temperature", 22.0, 8.0, "°C"),
     "humidity_sensor": ("humidity", 48.0, 18.0, "%"),
@@ -29,6 +31,7 @@ class SimulationEngine:
         self.events: deque[dict[str, Any]] = deque(maxlen=2000)
         self.history: deque[dict[str, Any]] = deque(maxlen=20000)
         self.rules: dict[str, dict[str, Any]] = {}
+        self.anomaly_detector = RollingMADDetector()
         self.telemetry_sink = None
         self.event_sink = None
         self.running = False
@@ -252,8 +255,9 @@ class SimulationEngine:
             self.history.append(record)
             if self.telemetry_sink:
                 self.telemetry_sink(record)
-            if injected:
-                self._event("telemetry.anomaly", device["device_id"], {"metric": metric, "value": rounded, "unit": meta["unit"], "method": "synthetic_scenario"})
+            detection = self.anomaly_detector.observe(device["device_id"], metric, value, meta["baseline"], meta["amplitude"])
+            if detection["is_anomaly"]:
+                self._event("telemetry.anomaly", device["device_id"], {"metric": metric, "value": rounded, "unit": meta["unit"], **detection})
             self.evaluate_rules(device, metric, value)
             emitted += 1
         self._events_total += emitted
