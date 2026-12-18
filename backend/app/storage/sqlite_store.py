@@ -28,6 +28,9 @@ class SQLiteSnapshotStore:
             return False
         payload = json.loads(row[0])
         engine.devices = payload.get("devices", {})
+        for device in engine.devices.values():
+            device.setdefault("upstream_dependencies", [])
+            device.setdefault("dependency_state", "healthy")
         engine.events = deque(payload.get("events", []), maxlen=2000)
         engine.history = deque(payload.get("history", []), maxlen=20000)
         engine.rules = payload.get("rules", {})
