@@ -47,3 +47,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .panel-head{background:linear-gradient(90deg,rgba(40,85,127,.08),rgba(88,65,147,.06))}
 .nav-item.active{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .button.subtle{background:linear-gradient(135deg,rgba(21,42,70,.76),rgba(17,21,49,.72));backdrop-filter:blur(12px)}
+
+.module-intro{animation:module-arrive .55s cubic-bezier(.2,.75,.25,1) both}.module-panel,.domain-card,.factory-panel,.city-panel,.energy-panel,.water-panel,.farm-panel,.building-panel,.transport-panel,.explorer-panel{animation:panel-arrive .65s cubic-bezier(.2,.75,.25,1) both}
+@keyframes module-arrive{from{opacity:0;transform:translateY(10px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes panel-arrive{from{opacity:0;transform:translateY(14px) scale(.992)}to{opacity:1;transform:translateY(0) scale(1)}}
