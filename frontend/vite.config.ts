@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   server: { host: '0.0.0.0', port: 5173 },
   build: {
+    chunkSizeWarningLimit: 750,
     rollupOptions: {
       output: {
         manualChunks: {
@@ -12,7 +13,6 @@ export default defineConfig({
           'r3f-core': ['@react-three/fiber'],
           'r3f-drei': ['@react-three/drei'],
           'icon-system': ['lucide-react'],
-          'react-core': ['react', 'react-dom'],
         },
       },
     },
