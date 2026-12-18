@@ -399,7 +399,7 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
     setNotice(`Client-side numeric loop completed. Checksum ${checksum.toFixed(3)}. This is not a backend or MQTT benchmark.`);
   }
 
-  const hasDedicatedScene = ['Industrial Twin','Smart City','Energy Grid','Water Systems','Agriculture','Smart Buildings','Universe Explorer'].includes(active);
+  const hasDedicatedScene = ['Industrial Twin','Smart City','Energy Grid','Water Systems','Agriculture','Smart Buildings','Transportation','Universe Explorer'].includes(active);
   const heading = <><div className="module-intro"><div className="eyebrow">NEXUS WORKSPACE / LIVE SHARED DATA</div><h2>{active}</h2><p>{descriptions[active] || 'A specialized environment connected to the NEXUS shared infrastructure model.'}</p></div>{!hasDedicatedScene && <section className="panel mini-graph-panel"><div className="panel-head"><div><span className="eyebrow">SPATIAL GRAPH / SHARED ASSET MODEL</span><h2>Live infrastructure topology</h2></div><span className="panel-tag">INTERACTIVE 3D</span></div><div className="mini-graph-scene"><GraphMiniScene graph={graph} selected={selectedAsset} onSelect={setSelectedAsset}/><div className="scene-overlay top-left"><span>{graph.nodes.length} NODES / {graph.edges.length} EDGES</span><small>CLICK NODE · DRAG TO ORBIT · SCROLL TO ZOOM</small></div>{selectedAsset && <div className="scene-selection"><span>SELECTED NODE</span><b>{graph.nodes.find(n=>n.id===selectedAsset)?.label || selectedAsset}</b><button onClick={()=>setSelectedAsset(null)}>CLEAR</button></div>}</div></section>}</>;
   const feedback = notice && <div className="module-notice">{notice}</div>;
 
