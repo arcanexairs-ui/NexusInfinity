@@ -137,7 +137,7 @@ function WaterScene({ devices, selected, onSelect }: { devices: Device[]; select
     {visible.map((device,i)=>{
       const p=points[i],color=device.status==='online'?'#54d9ee':device.status==='maintenance'?'#b18aff':'#ffad75',active=selected===device.device_id;
       return <group key={device.device_id} position={p}>
-        <mesh position={[0,.72,0]} onClick={event=>{event.stopPropagation();onSelect(device.device_id);}}><cylinderGeometry args={[.58,.58,1.45,24]}/><meshStandardMaterial color={active?'#2b6386':'#173b58'} emissive={color} emissiveIntensity={active?.55:.15} metalness={.7} roughness={.3}/></mesh>
+        <mesh position={[0,.72,0]} onClick={event=>{event.stopPropagation();onSelect(device.device_id);}}><cylinderGeometry args={[.58,.58,1.45,24]}/><meshStandardMaterial color={active?'#2b6386':'#173b58'} emissive={color} emissiveIntensity={active ? 0.55 : 0.15} metalness={.7} roughness={.3}/></mesh>
         <mesh position={[0,.4,0]}><cylinderGeometry args={[.51,.51,.68,24]}/><meshStandardMaterial color="#1686c1" emissive="#0874b4" emissiveIntensity={.55} transparent opacity={.72}/></mesh>
         <mesh position={[.67,.22,0]}><boxGeometry args={[.24,.22,.24]}/><meshStandardMaterial color="#93b4c7" metalness={.8}/></mesh>
         <mesh position={[0,1.55,0]}><sphereGeometry args={[.08,12,12]}/><meshBasicMaterial color={color}/></mesh>
