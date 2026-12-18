@@ -13,6 +13,7 @@
 - [x] Interactive 3D Industrial Twin factory floor with selectable virtual assets
 - [x] Interactive 3D Smart City environment with selectable building/sensor assets
 - [x] Interactive 3D Energy Grid, Water Systems and Agriculture environments
+- [x] Interactive 3D Smart Buildings and Transportation workspaces
 - [x] Predictive Maintenance workspace with explainable condition-based risk ranking
 - [x] Device Registry workspace: create and inspect virtual devices
 - [x] Network Studio workspace: create directed device relationships
@@ -34,12 +35,13 @@
 - [x] Optional InfluxDB/Grafana observability Compose profile
 - [x] Public deployment templates for Vercel frontend and Render API
 - [x] Fleet request caps and bounded telemetry/event buffers
-- [x] GitHub Actions backend/frontend CI workflow and benchmark smoke test
+- [x] GitHub Actions backend/frontend CI workflow, Docker image builds and 50,000-device benchmark smoke test
+- [x] Published reproducible CI benchmark report with explicit limitations
 - [x] API and unit tests for registry, graph, scenarios, automation, limits, anomaly detection and storage
 
 ## Remaining engineering work
 - [ ] Verify latest CI run after current 3D and persistence changes
-- [ ] Local Windows Docker/MQTT/InfluxDB end-to-end validation
+- [ ] Local Windows Docker/MQTT/InfluxDB/Node-RED/EMQX end-to-end validation
 - [ ] Validate Grafana dashboards with live InfluxDB data
 - [ ] Live broker end-to-end tests for MQTT reconnect, command acknowledgements and topic ACLs
 - [ ] Durable relational graph model and experiment/session storage
