@@ -47,7 +47,7 @@
 - [x] API and unit tests for registry, graph, scenarios, automation, limits, anomaly detection and storage
 
 ## Remaining engineering work
-- [ ] Verify latest CI run after current 3D and persistence changes
+- [x] Verify latest CI run after current 3D, dependency-graph and persistence changes
 - [ ] Local Windows Docker/MQTT/InfluxDB/Node-RED/EMQX end-to-end validation
 - [ ] Validate Grafana dashboards with live InfluxDB data
 - [ ] Live broker end-to-end tests for MQTT reconnect, command acknowledgements and topic ACLs
