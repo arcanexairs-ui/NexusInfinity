@@ -70,6 +70,17 @@ class SimulationEngine:
             created += 1
         return created
 
+    def connect_devices(self, source_id: str, target_id: str) -> dict[str, Any]:
+        if source_id == target_id:
+            raise ValueError("A device cannot be connected to itself")
+        if source_id not in self.devices or target_id not in self.devices:
+            raise KeyError("Device not found")
+        links = self.devices[source_id]["relationships"]
+        if target_id not in links:
+            links.append(target_id)
+            self._event("graph.edge_created", source_id, {"target": target_id})
+        return {"source": source_id, "target": target_id, "kind": "connected-to"}
+
     def get_device(self, device_id: str) -> dict[str, Any] | None:
         return self.devices.get(device_id)
 
