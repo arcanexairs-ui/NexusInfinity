@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import os
 import time
+import logging
 from contextlib import asynccontextmanager
 from typing import Any, Literal
 
@@ -13,10 +14,13 @@ from pydantic import BaseModel, Field
 from app.simulation.engine import SimulationEngine
 from app.messaging.mqtt_bridge import MqttTelemetryBridge
 from app.storage.influx_store import InfluxTelemetryStore
+from app.storage.sqlite_store import SQLiteSnapshotStore
 
 engine = SimulationEngine()
 mqtt_bridge = MqttTelemetryBridge()
 influx_store = InfluxTelemetryStore()
+sqlite_store = SQLiteSnapshotStore()
+logger = logging.getLogger('nexus.api')
 
 def publish_telemetry(record: dict[str, Any]) -> None:
     mqtt_bridge.publish_telemetry(record)
@@ -26,14 +30,32 @@ engine.telemetry_sink = publish_telemetry
 engine.event_sink = mqtt_bridge.publish_event
 
 
+async def persistence_loop() -> None:
+    while True:
+        await asyncio.sleep(10)
+        try:
+            await asyncio.to_thread(sqlite_store.save, engine)
+        except Exception:
+            logger.exception('SQLite snapshot save failed')
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    sqlite_store.load(engine)
     mqtt_bridge.start()
     influx_store.start()
+    persistence_task = asyncio.create_task(persistence_loop()) if sqlite_store.enabled else None
     try:
         yield
     finally:
         await engine.stop()
+        if persistence_task:
+            persistence_task.cancel()
+            try:
+                await persistence_task
+            except asyncio.CancelledError:
+                pass
+            await asyncio.to_thread(sqlite_store.save, engine)
         mqtt_bridge.stop()
         influx_store.close()
 
@@ -190,6 +212,11 @@ async def mqtt_status():
 @app.get("/api/v1/storage/influxdb")
 async def influx_status():
     return influx_store.status()
+
+
+@app.get("/api/v1/storage/sqlite")
+async def sqlite_status():
+    return sqlite_store.status()
 
 
 @app.websocket("/api/v1/stream")
