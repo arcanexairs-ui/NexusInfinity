@@ -60,7 +60,9 @@ function WorldScene({ graph, onSelect, selected }: { graph: GraphData; onSelect:
 
 function App() {
   const [active, setActive] = useState('Command Nexus');
-  const [devices, setDevices] = useState<Device[]>([]);\n  const [graph, setGraph] = useState<GraphData>({ nodes: [], edges: [] });\n  const [selectedDevice, setSelectedDevice] = useState<string | null>(null);
+  const [devices, setDevices] = useState<Device[]>([]);
+  const [graph, setGraph] = useState<GraphData>({ nodes: [], edges: [] });
+  const [selectedDevice, setSelectedDevice] = useState<string | null>(null);
   const [overview, setOverview] = useState<Overview>({ device_count: 0, online: 0, offline: 0, events_per_second: 0, anomaly_count: 0, simulation_running: false });
   const [running, setRunning] = useState(false);
   const [apiState, setApiState] = useState<'checking'|'online'|'offline'>('checking');
