@@ -34,6 +34,7 @@
 - [x] Local Docker Compose stack: frontend, API, MQTT and SQLite volume
 - [x] Optional InfluxDB/Grafana observability Compose profile
 - [x] Public deployment templates for Vercel frontend and Render API
+- [x] Beginner-to-expert IoT learning path and lab progression
 - [x] Fleet request caps and bounded telemetry/event buffers
 - [x] GitHub Actions backend/frontend CI workflow, Docker image builds and 50,000-device benchmark smoke test
 - [x] Published reproducible CI benchmark report with explicit limitations
