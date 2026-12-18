@@ -10,7 +10,7 @@ Interactive OpenAPI documentation: /docs
 |---|---|---|
 | GET | / | API identity and docs pointer |
 | GET | /health | Health-check response |
-| GET | /api/v1/overview | Fleet totals, online/offline counts, throughput, anomaly count and scenario |
+| GET | /api/v1/overview | Fleet totals, online/offline/dependency-degraded counts, throughput, anomaly count and scenario |
 | GET | /api/v1/metrics | Process-level event and device counters |
 
 ## Devices and graph
