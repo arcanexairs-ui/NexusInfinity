@@ -67,6 +67,10 @@ class SimulationEngine:
         return {k: v for k, v in device.items() if k != "telemetry_meta"}
 
     def seed_devices(self, count: int) -> int:
+        if count < 1 or count > 2000:
+            raise ValueError("count must be between 1 and 2000 per request")
+        if self.device_count + count > self.max_devices:
+            raise RuntimeError(f"Device capacity reached ({self.max_devices})")
         kinds = list(DEVICE_TYPES)
         for _ in range(count):
             kind = random.choice(kinds)
