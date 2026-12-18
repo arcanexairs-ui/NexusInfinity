@@ -15,7 +15,8 @@
 - [x] Interactive 3D Energy Grid, Water Systems and Agriculture environments
 - [x] Interactive 3D Smart Buildings and Transportation workspaces
 - [x] Predictive Maintenance workspace with explainable condition-based risk ranking
-- [x] Device Registry workspace: create and inspect virtual devices
+- [x] Device Registry workspace: searchable, paginated inventory of up to 1,000 loaded devices
+- [x] Edge Computing workspace: location-based virtual gateway aggregation policies
 - [x] Network Studio workspace: create directed device relationships
 - [x] Telemetry Engine workspace: inspect rolling telemetry history and signal trace
 - [x] Anomaly Lab: inject synthetic outliers and inspect event stream
@@ -35,6 +36,7 @@
 - [x] Optional InfluxDB/Grafana observability Compose profile
 - [x] Public deployment templates for Vercel frontend and Render API
 - [x] Beginner-to-expert IoT learning path and lab progression
+- [x] REST, WebSocket and MQTT API reference
 - [x] Fleet request caps and bounded telemetry/event buffers
 - [x] GitHub Actions backend/frontend CI workflow, Docker image builds and 50,000-device benchmark smoke test
 - [x] Published reproducible CI benchmark report with explicit limitations
