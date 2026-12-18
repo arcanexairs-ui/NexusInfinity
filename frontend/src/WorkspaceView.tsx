@@ -221,6 +221,9 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
   const [benchmarkCount, setBenchmarkCount] = useState('100000');
   const [benchmark, setBenchmark] = useState<{ count: number; duration: number; rate: number } | null>(null);
   const [selectedAsset, setSelectedAsset] = useState<string | null>(null);
+  const [scenario, setScenario] = useState('normal');
+  const [runtime, setRuntime] = useState<Record<string, unknown>>({});
+  const [systemStatus, setSystemStatus] = useState<Record<string, Record<string, unknown>>>({});
 
   useEffect(() => {
     setNotice('');
@@ -230,11 +233,33 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
     if (active === 'Telemetry Engine' || active === 'Data Science Lab') {
       fetch(api + '/api/v1/telemetry/history?limit=1000').then(r => r.json()).then(v => setSamples(v.items || [])).catch(() => setSamples([]));
     }
-    if (active === 'Predictive Maintenance') {
+    if (active === 'Infrastructure Simulator') return <>{heading}<div className="module-grid"><section className="panel module-panel"><div className="panel-head"><h2>Scenario control plane</h2><Workflow size={18}/></div><div className="scenario-control simulator-scenarios"><span>ACTIVE SIMULATION PROFILE</span><div>{[['normal','NORMAL'],['anomaly_burst','ANOMALY BURST'],['partial_outage','PARTIAL OUTAGE']].map(([key,label]) => <button key={key} className={scenario===key?'scenario-button selected':'scenario-button'} onClick={()=>updateScenario(key)} disabled={busy}>{label}</button>)}</div></div><div className="module-form"><button className="button primary" onClick={toggleRuntime} disabled={busy}><Play size={15}/>{runtime.simulation_running?'Stop simulation':'Start simulation'}</button><button className="button outline" onClick={seedFleet} disabled={busy}><Plus size={15}/> Add 500 virtual devices</button></div></section><section className="panel module-panel"><div className="panel-head"><h2>Runtime envelope</h2><Gauge size={18}/></div><div className="big-number">{Number(runtime.device_count||0).toLocaleString()}<small>REGISTERED VIRTUAL DEVICES</small></div><div className="module-stats"><span>Online <b>{String(runtime.online||0)}</b></span><span>Offline <b>{String(runtime.offline||0)}</b></span><span>Events/s <b>{String(runtime.events_per_second||0)}</b></span></div><p className="module-copy">Scenario changes affect only the virtual simulator. No physical equipment is addressed.</p></section></div>{feedback}</>;
+
+  if (active === 'System Observatory') return <>{heading}<div className="module-grid">{Object.entries(systemStatus).map(([key,value])=><section className="panel module-panel" key={key}><div className="panel-head"><h2>{key.replaceAll('/',' · ').toUpperCase()}</h2><Activity size={18}/></div><div className="module-stats"><span>Status <b>{String(value.status || (value.enabled===false?'DISABLED':value.unavailable?'UNAVAILABLE':'READY'))}</b></span><span>Enabled <b>{String(value.enabled ?? '—')}</b></span></div><pre className="status-json">{JSON.stringify(value,null,2)}</pre></section>)}</div><section className="panel module-panel"><div className="panel-head"><h2>Infrastructure envelope</h2></div><div className="module-stats"><span>Graph nodes <b>{graph.nodes.length}</b></span><span>Graph edges <b>{graph.edges.length}</b></span><span>Displayed devices <b>{devices.length}</b></span></div></section>{feedback}</>;
+
+  if (active === 'Universe Explorer') return <>{heading}<section className="panel explorer-panel"><div className="panel-head"><div><span className="eyebrow">GLOBAL SPATIAL GRAPH / UNIFIED ASSET TOPOLOGY</span><h2>Infrastructure universe</h2></div><span className="panel-tag">INTERACTIVE 3D EXPLORER</span></div><div className="explorer-scene"><GraphMiniScene graph={graph} selected={selectedAsset} onSelect={setSelectedAsset}/><div className="scene-overlay top-left"><span>{graph.nodes.length} NODES / {graph.edges.length} EDGES</span><small>SELECT A NODE TO INSPECT ITS IDENTITY</small></div>{selectedAsset && <div className="scene-selection"><span>SELECTED NODE</span><b>{graph.nodes.find(n=>n.id===selectedAsset)?.label || selectedAsset}</b><small>{graph.nodes.find(n=>n.id===selectedAsset)?.kind.replaceAll('_',' ')}</small><button onClick={()=>setSelectedAsset(null)}>CLEAR SELECTION</button></div>}</div></section><div className="module-stats"><span>Online assets <b>{graph.nodes.filter(n=>n.status==='online').length}</b></span><span>Maintenance <b>{graph.nodes.filter(n=>n.status==='maintenance').length}</b></span><span>Relationships <b>{graph.edges.length}</b></span></div>{feedback}</>;
+
+  if (active === 'Predictive Maintenance') {
       fetch(api + '/api/v1/maintenance/insights?limit=100').then(r => r.json()).then(v => setMaintenance(v.items || [])).catch(() => setMaintenance([]));
     }
     if (active === 'Automation Studio') {
       fetch(api + '/api/v1/automation/rules').then(r => r.json()).then(v => setRules(v.items || [])).catch(() => setRules([]));
+    }
+    if (active === 'Infrastructure Simulator') {
+      const loadRuntime = () => fetch(api + '/api/v1/overview').then(r => r.json()).then(v => { setRuntime(v); setScenario(v.scenario || 'normal'); }).catch(() => setRuntime({}));
+      loadRuntime();
+      const timer = setInterval(loadRuntime, 2500);
+      return () => clearInterval(timer);
+    }
+    if (active === 'System Observatory') {
+      const loadStatus = async () => {
+        const endpoints = ['metrics','messaging/mqtt','storage/influxdb','storage/sqlite'];
+        const values = await Promise.all(endpoints.map(path => fetch(api + '/api/v1/' + path).then(r => r.json()).catch(() => ({ unavailable: true }))));
+        setSystemStatus(Object.fromEntries(endpoints.map((path, index) => [path, values[index]])));
+      };
+      loadStatus();
+      const timer = setInterval(loadStatus, 5000);
+      return () => clearInterval(timer);
     }
   }, [active, api, devices.length, graph.edges.length]);
 
@@ -275,6 +300,31 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
       const rule = await postJson(api + '/api/v1/automation/rules', { name: ruleName, metric, operator, threshold: Number(threshold), action });
       setRules(current => [rule, ...current]);
       setNotice('Automation rule saved and active in the simulation engine.');
+    });
+  }
+  async function updateScenario(next: string) {
+    await runAction(async () => {
+      await postJson(api + '/api/v1/simulation/scenario', { scenario: next });
+      setScenario(next);
+      const response = await fetch(api + '/api/v1/overview');
+      setRuntime(await response.json());
+      setNotice('Simulation scenario profile updated.');
+    });
+  }
+  async function toggleRuntime() {
+    await runAction(async () => {
+      const running = Boolean(runtime.simulation_running);
+      await fetch(api + '/api/v1/simulation/' + (running ? 'stop' : 'start'), { method: 'POST' });
+      const response = await fetch(api + '/api/v1/overview');
+      setRuntime(await response.json());
+    });
+  }
+  async function seedFleet() {
+    await runAction(async () => {
+      const response = await fetch(api + '/api/v1/devices/seed?count=500', { method: 'POST' });
+      if (!response.ok) throw new Error((await response.json()).detail || 'Fleet generation failed');
+      setNotice('500 virtual devices added to the shared infrastructure graph.');
+      await refresh();
     });
   }
 
