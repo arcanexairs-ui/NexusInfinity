@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import time
+from typing import Callable
 from typing import Any
 
 import paho.mqtt.client as mqtt
@@ -22,6 +23,8 @@ class MqttTelemetryBridge:
         self.connected = False
         self.published = 0
         self.failures = 0
+        self.commands_received = 0
+        self.command_handler: Callable[[str, str], dict[str, Any]] | None = None
 
     def start(self) -> None:
         if not self.enabled:
@@ -34,6 +37,7 @@ class MqttTelemetryBridge:
         )
         client.on_connect = self._on_connect
         client.on_disconnect = self._on_disconnect
+        client.on_message = self._on_message
         client.max_queued_messages_set(5000)
         client.connect_async(self.host, self.port, keepalive=30)
         client.loop_start()
@@ -84,12 +88,48 @@ class MqttTelemetryBridge:
             "port": self.port if self.enabled else None,
             "published": self.published,
             "failures": self.failures,
+            "commands_received": self.commands_received,
         }
 
     def _on_connect(self, client, userdata, flags, reason_code, properties) -> None:
         self.connected = reason_code == 0
+        if self.connected:
+            client.subscribe("nexus/v1/commands/+", qos=1)
         logger.info("MQTT connection status: %s", reason_code)
 
     def _on_disconnect(self, client, userdata, disconnect_flags, reason_code, properties) -> None:
         self.connected = False
         logger.warning("MQTT disconnected: %s", reason_code)
+
+
+    def handle_command(self, topic: str, payload: bytes) -> dict[str, Any]:
+        """Validate a broker command and apply it only to a virtual device."""
+        if not topic.startswith("nexus/v1/commands/") or self.command_handler is None:
+            self.failures += 1
+            raise ValueError("Unsupported MQTT command topic or no handler configured")
+        device_id = topic.rsplit("/", 1)[-1]
+        try:
+            command = json.loads(payload.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            self.failures += 1
+            raise ValueError("Command payload must be valid UTF-8 JSON") from exc
+        status = command.get("status")
+        if status not in {"online", "offline", "maintenance"}:
+            self.failures += 1
+            raise ValueError("Command status must be online, offline, or maintenance")
+        device = self.command_handler(device_id, status)
+        self.commands_received += 1
+        return {
+            "event_id": f"mqtt-{int(time.time() * 1000)}-{self.commands_received}",
+            "event_type": "mqtt.command_applied",
+            "device_id": device_id,
+            "timestamp": time.time(),
+            "payload": {"status": device["status"], "source": "mqtt_virtual_command"},
+        }
+
+    def _on_message(self, client, userdata, message) -> None:
+        try:
+            event = self.handle_command(message.topic, message.payload)
+            self.publish_event(event)
+        except (ValueError, KeyError) as exc:
+            logger.warning("MQTT virtual command rejected: %s", exc)
