@@ -18,3 +18,19 @@ def test_source_availability_propagates_transitively_and_recovers():
     assert engine.get_device(relay["device_id"])["dependency_state"] == "healthy"
     assert engine.get_device(consumer["device_id"])["dependency_state"] == "healthy"
     assert any(event["event_type"] == "device.dependency_state_changed" for event in engine.recent_events(30))
+
+
+def test_dependency_cycles_terminate_and_recover():
+    engine = SimulationEngine()
+    first = engine.create_device({"name": "Cycle node A"})
+    second = engine.create_device({"name": "Cycle node B"})
+    engine.connect_devices(first["device_id"], second["device_id"])
+    engine.connect_devices(second["device_id"], first["device_id"])
+
+    engine.set_device_state(first["device_id"], "offline")
+    assert engine.get_device(second["device_id"])["dependency_state"] == "degraded"
+    assert engine.get_device(first["device_id"])["dependency_state"] == "degraded"
+
+    engine.set_device_state(first["device_id"], "online")
+    assert engine.get_device(second["device_id"])["dependency_state"] == "healthy"
+    assert engine.get_device(first["device_id"])["dependency_state"] == "healthy"
