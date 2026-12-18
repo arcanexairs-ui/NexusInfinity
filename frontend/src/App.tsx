@@ -12,7 +12,7 @@ const workspaces = [
   'Command Nexus','Universe Explorer','Industrial Twin','Smart City','Energy Grid','Agriculture','Smart Buildings','Environmental Lab','Transportation','Water Systems','Device Registry','Network Studio','Telemetry Engine','Anomaly Lab','Predictive Maintenance','Automation Studio','Edge Computing','Security Observatory','Reliability Lab','Data Science Lab','Dataset Generator','Digital Twin Studio','Infrastructure Simulator','Performance Lab','System Observatory'
 ];
 
-type GraphNode = { id: string; label: string; kind: string; status: string; location: string };
+type GraphNode = { id: string; label: string; kind: string; status: string; dependency_state?: string; location: string };
 type GraphData = { nodes: GraphNode[]; edges: { source: string; target: string; kind: string }[] };
 
 function WorldScene({ graph, onSelect, selected }: { graph: GraphData; onSelect: (id: string) => void; selected: string | null }) {
@@ -48,7 +48,7 @@ function WorldScene({ graph, onSelect, selected }: { graph: GraphData; onSelect:
     {visibleNodes.map((node, i) => {
       const position = positions.get(node.id)!;
       const active = selected === node.id;
-      const color = node.status === 'online' ? '#58dfff' : node.status === 'maintenance' ? '#b18aff' : '#ffad76';
+      const color = node.dependency_state === 'degraded' ? '#ffc66e' : node.status === 'online' ? '#58dfff' : node.status === 'maintenance' ? '#b18aff' : '#ffad76';
       return <mesh key={node.id} position={position} onClick={event => { event.stopPropagation(); onSelect(node.id); }}>
         <sphereGeometry args={[active ? 0.105 : i % 9 === 0 ? 0.075 : 0.043, 12, 12]} />
         <meshStandardMaterial color={active ? '#ffffff' : color} emissive={color} emissiveIntensity={active ? 2.4 : 0.8} metalness={0.35} roughness={0.25} />
