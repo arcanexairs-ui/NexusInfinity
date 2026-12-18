@@ -25,7 +25,9 @@
 - [x] Performance Lab: browser microbenchmark and reproducible backend CLI benchmark
 - [x] Scenario profiles: normal, anomaly burst and partial outage
 - [x] Per-device state controls and anomaly injection
-- [x] Optional MQTT telemetry/event publisher
+- [x] Optional MQTT telemetry/event publisher and validated virtual-state command subscriber
+- [x] Optional EMQX broker Compose profile alongside Mosquitto
+- [x] Importable Node-RED MQTT telemetry/event inspection flow
 - [x] Optional InfluxDB time-series writer and Grafana datasource provisioning
 - [x] Optional SQLite snapshot persistence with periodic save and graceful-shutdown save
 - [x] Local Docker Compose stack: frontend, API, MQTT and SQLite volume
@@ -39,7 +41,7 @@
 - [ ] Verify latest CI run after current 3D and persistence changes
 - [ ] Local Windows Docker/MQTT/InfluxDB end-to-end validation
 - [ ] Validate Grafana dashboards with live InfluxDB data
-- [ ] MQTT subscriber/consumer, command schema and reconnect integration tests
+- [ ] Live broker end-to-end tests for MQTT reconnect, command acknowledgements and topic ACLs
 - [ ] Durable relational graph model and experiment/session storage
 - [ ] InfluxDB query API and retention/downsampling policies
 - [ ] Anomaly model comparison (EWMA, Isolation Forest) with labelled evaluation data
