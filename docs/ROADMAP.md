@@ -54,12 +54,12 @@
 - [ ] Durable relational graph model and experiment/session storage
 - [ ] InfluxDB query API and retention/downsampling policies
 - [ ] Anomaly model comparison (EWMA, Isolation Forest) with labelled evaluation data
-- [ ] Predictive maintenance features and explainability
+- [ ] Advanced predictive-maintenance feature engineering and calibrated model comparison beyond the current explainable heuristic score
 - [ ] Scenario timelines, deterministic seeds and replay
 - [ ] Typed site/zone/gateway/asset graph nodes and richer edge semantics
 - [ ] Calibrated domain physics for Energy Grid, Agriculture and Water Systems; current scenes are topology/telemetry visualizations
-- [ ] Transport, Smart Building and Environmental Lab 3D twins
-- [ ] Dedicated domain physics for Smart Buildings, Transportation and Environmental Lab; current scenes and statistics use synthetic telemetry
+- [ ] Dedicated Environmental Lab 3D twin beyond the shared graph viewport
+- [ ] Add HVAC/occupancy physics to Smart Buildings, traffic/vehicle dynamics to Transportation, and calibrated environmental transport models to Environmental Lab
 - [ ] Expand remaining workspace-specific controls and data interactions
 - [ ] WebGL instancing, LOD, frustum culling and measured 10k+ node rendering
 - [ ] Accessibility, responsive/mobile 3D fallbacks and browser E2E tests
