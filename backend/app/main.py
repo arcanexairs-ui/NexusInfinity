@@ -3,14 +3,13 @@ from __future__ import annotations
 import asyncio
 import time
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app.simulation.engine import SimulationEngine
-
 
 engine = SimulationEngine()
 
@@ -21,25 +20,30 @@ async def lifespan(_: FastAPI):
     await engine.stop()
 
 
-app = FastAPI(
-    title="NEXUS Infinity API",
-    description="Shared virtual infrastructure and IoT simulation API.",
-    version="0.1.0",
-    lifespan=lifespan,
-)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["*"],
-)
+app = FastAPI(title="NEXUS Infinity API", description="Shared virtual infrastructure and IoT simulation API.", version="0.2.0")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False, allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["*"])
 
 
 class DeviceCreate(BaseModel):
     name: str = Field(min_length=2, max_length=80)
     device_type: str = Field(default="temperature_sensor", max_length=60)
     location: str = Field(default="LAB-01", max_length=100)
+
+
+class DeviceStateUpdate(BaseModel):
+    status: Literal["online", "offline", "maintenance"]
+
+
+class ScenarioUpdate(BaseModel):
+    scenario: Literal["normal", "anomaly_burst", "partial_outage"]
+
+
+class AutomationRuleCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    metric: str
+    operator: Literal["gt", "lt"]
+    threshold: float
+    action: Literal["raise_alert", "set_maintenance"] = "raise_alert"
 
 
 @app.get("/")
@@ -59,13 +63,15 @@ async def overview() -> dict[str, Any]:
 
 @app.get("/api/v1/devices")
 async def list_devices(limit: int = Query(default=100, ge=1, le=1000), offset: int = Query(default=0, ge=0)):
-    items = engine.list_devices(limit=limit, offset=offset)
-    return {"items": items, "total": engine.device_count}
+    return {"items": engine.list_devices(limit=limit, offset=offset), "total": engine.device_count}
 
 
 @app.post("/api/v1/devices")
 async def create_device(payload: DeviceCreate):
-    return engine.create_device(payload.model_dump())
+    try:
+        return engine.create_device(payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @app.post("/api/v1/devices/seed")
@@ -81,6 +87,22 @@ async def connect_devices(source_id: str, target_id: str):
         raise HTTPException(status_code=404, detail="Source or target device not found")
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.patch("/api/v1/devices/{device_id}/state")
+async def update_device_state(device_id: str, payload: DeviceStateUpdate):
+    try:
+        return engine.set_device_state(device_id, payload.status)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Device not found")
+
+
+@app.post("/api/v1/devices/{device_id}/inject-anomaly")
+async def inject_anomaly(device_id: str):
+    try:
+        return engine.inject_anomaly(device_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Device not found")
 
 
 @app.get("/api/v1/devices/{device_id}")
@@ -103,9 +125,32 @@ async def stop_simulation():
     return {"running": False}
 
 
+@app.post("/api/v1/simulation/scenario")
+async def set_scenario(payload: ScenarioUpdate):
+    return engine.set_scenario(payload.scenario)
+
+
 @app.get("/api/v1/events")
 async def recent_events(limit: int = Query(default=50, ge=1, le=500)):
     return {"items": engine.recent_events(limit)}
+
+
+@app.get("/api/v1/telemetry/history")
+async def telemetry_history(device_id: str | None = None, limit: int = Query(default=500, ge=1, le=5000)):
+    return {"items": engine.telemetry_history(device_id, limit)}
+
+
+@app.get("/api/v1/automation/rules")
+async def list_rules():
+    return {"items": list(engine.rules.values())}
+
+
+@app.post("/api/v1/automation/rules")
+async def create_rule(payload: AutomationRuleCreate):
+    try:
+        return engine.add_rule(payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @app.get("/api/v1/metrics")
@@ -115,16 +160,10 @@ async def metrics():
 
 @app.websocket("/api/v1/stream")
 async def telemetry_stream(websocket: WebSocket):
-    """Push compact shared-state updates to connected interactive workspaces."""
     await websocket.accept()
     try:
         while True:
-            await websocket.send_json({
-                "type": "infrastructure.snapshot",
-                "timestamp": time.time(),
-                "overview": engine.overview(),
-                "events": engine.recent_events(12),
-            })
+            await websocket.send_json({"type": "infrastructure.snapshot", "timestamp": time.time(), "overview": engine.overview(), "events": engine.recent_events(12)})
             await asyncio.sleep(1)
     except WebSocketDisconnect:
         return
@@ -132,24 +171,7 @@ async def telemetry_stream(websocket: WebSocket):
 
 @app.get("/api/v1/graph")
 async def infrastructure_graph():
-    """Return a graph projection from the canonical device registry."""
-    nodes = [
-        {
-            "id": d["device_id"],
-            "label": d["name"],
-            "kind": d["device_type"],
-            "status": d["status"],
-            "location": d["location"],
-        }
-        for d in engine.devices.values()
-    ]
-    edges = [
-        {"source": d["device_id"], "target": target, "kind": "connected-to"}
-        for d in engine.devices.values()
-        for target in d.get("relationships", [])
-        if target in engine.devices
-    ]
-    return {"nodes": nodes, "edges": edges}
+    return engine.graph()
 
 
 @app.get("/api/v1/time")
