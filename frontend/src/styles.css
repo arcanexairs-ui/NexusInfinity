@@ -37,3 +37,6 @@ body{font-size:18px}.panel-head h2{font-size:20px}.module-panel>.panel-head h2{f
 @media(max-width:760px){.transport-scene,.building-scene{height:320px}}
 
 .module-loading{min-height:240px;display:grid;place-items:center;color:#82dff6;font:11px 'IBM Plex Mono',monospace;letter-spacing:2px;border:1px solid var(--line);background:rgba(10,19,37,.65);border-radius:7px;animation:loading-glow 1.8s ease-in-out infinite alternate}@keyframes loading-glow{from{opacity:.55;text-shadow:0 0 4px rgba(92,211,255,.2)}to{opacity:1;text-shadow:0 0 16px rgba(92,211,255,.65)}}
+
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #75e6ff;outline-offset:3px}button:disabled{cursor:not-allowed}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
