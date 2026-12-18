@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import WorkspaceView from './WorkspaceView';
+const WorkspaceView = lazy(() => import('./WorkspaceView'));
 import { OrbitControls, Stars, Float, Icosahedron, Sphere, Line } from '@react-three/drei';
 import { Activity, Cpu, Radio, Network, Gauge, Boxes, Zap, Search, Bell, Play, Pause, RotateCcw, ChevronRight, Signal, Server, Waves, ShieldCheck, AlertTriangle, Power } from 'lucide-react';
 
@@ -199,7 +199,7 @@ function App() {
         </div>
         <section className="panel device-panel"><div className="panel-head"><div><span className="eyebrow">SHARED ASSET REGISTRY</span><h2>Device intelligence</h2></div><div className="searchbox"><Search size={15}/><input value={filter} onChange={e => setFilter(e.target.value)} placeholder="Search device registry"/></div></div><div className="table-wrap"><table><thead><tr><th>DEVICE</th><th>CLASS</th><th>LOCATION</th><th>STATE</th><th>HEALTH</th><th>TELEMETRY</th><th>CONTROLS</th></tr></thead><tbody>{shownDevices.slice(0, 12).map(d => <tr key={d.device_id}><td><b>{d.name}</b><small>{d.device_id}</small></td><td>{d.device_type.replaceAll('_',' ')}</td><td>{d.location}</td><td><span className={d.status === 'online' ? 'state online' : 'state offline'}>{d.status}</span></td><td><div className="health"><span style={{width: d.health_score + '%'}}/><b>{d.health_score}%</b></div></td><td className="mono">{Object.entries(d.telemetry).slice(0,2).map(([k,v]) => k + ' ' + v.toFixed(1)).join(' · ') || '—'}</td><td><div className="row-controls"><button title="Inject anomaly" onClick={() => injectAnomaly(d.device_id)}><AlertTriangle size={13}/></button><button title="Toggle maintenance / online" onClick={() => toggleDeviceState(d)}><Power size={13}/></button></div></td></tr>)}</tbody></table>{shownDevices.length === 0 && <div className="empty">No devices found. Generate a starter fleet to populate the registry.</div>}</div></section>
         <footer className="footer"><span>NEXUS ∞ / THE LIVING DIGITAL INFRASTRUCTURE</span><span>SIMULATED DATA · NOT CONNECTED TO PHYSICAL EQUIPMENT</span></footer>
-        </> : <WorkspaceView active={active} devices={devices} graph={graph} api={API} refresh={refresh}/> }
+        </> : <Suspense fallback={<div className="module-loading">INITIALIZING SPATIAL WORKSPACE…</div>}><WorkspaceView active={active} devices={devices} graph={graph} api={API} refresh={refresh}/></Suspense> }
       </section>
     </main>
   </div>;
