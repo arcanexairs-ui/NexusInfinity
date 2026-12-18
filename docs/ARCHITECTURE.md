@@ -1,19 +1,33 @@
 # NEXUS ∞ Architecture
 
 ## Core model
-The Unified Infrastructure Graph is the product's shared source of truth. In the foundation release, the graph is represented by a device registry with relationship fields. Future increments add typed nodes (sites, zones, gateways, assets, sensors, actuators) and typed edges (located-in, reports-to, controls, depends-on).
+The Unified Infrastructure Graph is the shared source of truth. The current graph contains virtual device nodes and typed `connected-to` edges. Device state, location, class and telemetry are held in one registry and projected through the graph API.
 
 ## Runtime flow
 1. Simulation engine advances virtual device state.
-2. Devices emit telemetry records with identity, metric, value, unit and timestamp.
-3. Event processing evaluates state changes and configured rules.
-4. Analytics consumes time-series observations.
-5. API and WebSocket transports expose shared state to the React client.
-6. 3D scenes visualize the same graph; they do not maintain a second fake device dataset.
+2. Devices emit telemetry records with identity, metric, value, unit, timestamp and quality.
+3. Bounded in-memory history stores recent samples for exploration and tests.
+4. Event processing evaluates automation rules and records state changes.
+5. FastAPI and WebSocket transports expose the same state to React workspaces.
+6. React Three Fiber renders graph nodes and edges from the graph API; node selection is interactive.
+7. Optional MQTT bridge publishes simulated telemetry and events to a local broker.
 
-## Deployment profiles
-- Local: Docker Compose, Mosquitto, API, frontend and optional InfluxDB/Grafana.
-- Public cloud: static frontend and resource-limited API. Large simulations run locally in the browser or on the user's machine. Cloud service limits must be measured and surfaced.
+## MQTT topic contract
+- `nexus/v1/telemetry/{device_id}`: one JSON telemetry record per simulated sample.
+- `nexus/v1/events`: JSON event envelope for device, graph, anomaly, simulation and automation events.
+- QoS 0, non-retained messages are used for high-volume simulation samples.
+- MQTT is optional. Set `MQTT_HOST` and `MQTT_PORT`; the bridge remains disabled when no host is configured.
+- The included Mosquitto configuration is for local development only. Do not expose anonymous MQTT listeners to the public internet.
 
-## Safety boundary
-This is a software-only simulator. It must not connect to or issue commands to real industrial control systems or physical machinery.
+## Scenario semantics
+- `normal`: normal periodic telemetry with a low-probability synthetic anomaly rate.
+- `anomaly_burst`: deliberately increases injected anomaly frequency for testing detection and automation workflows.
+- `partial_outage`: introduces simulated device availability loss and recovery.
+- `inject-anomaly`: operator-triggered synthetic outlier for a single virtual device.
+- `maintenance`: simulated administrative state, not a physical machine command.
+
+## Resource and safety boundaries
+- The API caps the in-memory fleet at 20,000 devices and limits bulk seeding to 2,000 per request.
+- The current registry and telemetry history are in-memory and reset when the service restarts.
+- This is a software-only simulator. It must not connect to or issue commands to real industrial control systems or physical machinery.
+- Public free-tier deployments are resource-constrained; large benchmarks should run locally and report measured results rather than inferred capacity.
