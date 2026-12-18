@@ -11,10 +11,17 @@ from pydantic import BaseModel, Field
 
 from app.simulation.engine import SimulationEngine
 from app.messaging.mqtt_bridge import MqttTelemetryBridge
+from app.storage.influx_store import InfluxTelemetryStore
 
 engine = SimulationEngine()
 mqtt_bridge = MqttTelemetryBridge()
-engine.telemetry_sink = mqtt_bridge.publish_telemetry
+influx_store = InfluxTelemetryStore()
+
+def publish_telemetry(record: dict[str, Any]) -> None:
+    mqtt_bridge.publish_telemetry(record)
+    influx_store.write_telemetry(record)
+
+engine.telemetry_sink = publish_telemetry
 engine.event_sink = mqtt_bridge.publish_event
 
 
