@@ -71,3 +71,25 @@ def test_automation_rule_creation():
         assert response.status_code == 200
         assert response.json()["name"] == "High temperature alert"
         assert response.json()["enabled"] is True
+
+def test_automation_rule_triggers_control_action():
+    with TestClient(app) as client:
+        device = client.post("/api/v1/devices", json={"name": "Rule actuator test", "device_type": "temperature_sensor"}).json()
+        rule = client.post("/api/v1/automation/rules", json={
+            "name": "Maintenance on high reading",
+            "metric": "temperature",
+            "operator": "gt",
+            "threshold": 0,
+            "action": "set_maintenance",
+        })
+        assert rule.status_code == 200
+        injected = client.post(f"/api/v1/devices/{device['device_id']}/inject-anomaly")
+        assert injected.status_code == 200
+        updated = client.get(f"/api/v1/devices/{device['device_id']}")
+        assert updated.json()["status"] == "maintenance"
+
+
+def test_seed_request_limit_is_enforced():
+    with TestClient(app) as client:
+        response = client.post("/api/v1/devices/seed?count=2001")
+        assert response.status_code == 422
