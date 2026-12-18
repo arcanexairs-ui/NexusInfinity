@@ -73,10 +73,11 @@ function App() {
 
   async function refresh() {
     try {
-      const [o, d] = await Promise.all([fetch(API + '/api/v1/overview'), fetch(API + '/api/v1/devices?limit=100')]);
-      if (!o.ok || !d.ok) throw new Error('API unavailable');
+      const [o, d, g] = await Promise.all([fetch(API + '/api/v1/overview'), fetch(API + '/api/v1/devices?limit=100'), fetch(API + '/api/v1/graph')]);
+      if (!o.ok || !d.ok || !g.ok) throw new Error('API unavailable');
       setOverview(await o.json());
       setDevices((await d.json()).items);
+      setGraph(await g.json());
       setApiState('online');
     } catch { setApiState('offline'); }
   }
