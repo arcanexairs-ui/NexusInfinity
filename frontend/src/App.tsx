@@ -11,40 +11,56 @@ const workspaces = [
   'Command Nexus','Universe Explorer','Industrial Twin','Smart City','Energy Grid','Agriculture','Smart Buildings','Environmental Lab','Transportation','Water Systems','Device Registry','Network Studio','Telemetry Engine','Anomaly Lab','Predictive Maintenance','Automation Studio','Edge Computing','Security Observatory','Reliability Lab','Data Science Lab','Dataset Generator','Digital Twin Studio','Infrastructure Simulator','Performance Lab','System Observatory'
 ];
 
-function WorldScene({ devices }: { devices: Device[] }) {
-  const points = useMemo(() => devices.slice(0, 90).map((_, i) => {
-    const a = i * 2.39996, r = 1.4 + (i % 9) * 0.34;
-    return [Math.cos(a) * r, Math.sin(i * 1.7) * 1.15, Math.sin(a) * r] as [number, number, number];
-  }), [devices]);
-  return <Canvas camera={{ position: [7, 5, 8], fov: 48 }} dpr={[1, 1.7]}>
+type GraphNode = { id: string; label: string; kind: string; status: string; location: string };
+type GraphData = { nodes: GraphNode[]; edges: { source: string; target: string; kind: string }[] };
+
+function WorldScene({ graph, onSelect, selected }: { graph: GraphData; onSelect: (id: string) => void; selected: string | null }) {
+  const positions = useMemo(() => {
+    const map = new Map<string, [number, number, number]>();
+    graph.nodes.slice(0, 320).forEach((node, i) => {
+      const angle = i * 2.39996;
+      const radius = 1.1 + Math.sqrt(i + 1) * 0.32;
+      map.set(node.id, [Math.cos(angle) * radius, Math.sin(i * 1.13) * 1.15, Math.sin(angle) * radius]);
+    });
+    return map;
+  }, [graph.nodes]);
+  const visibleNodes = graph.nodes.slice(0, 320);
+  const visibleEdges = graph.edges.filter(edge => positions.has(edge.source) && positions.has(edge.target)).slice(0, 700);
+  return <Canvas camera={{ position: [8, 6, 10], fov: 48 }} dpr={[1, 1.7]}>
     <color attach="background" args={['#070a16']} />
-    <fog attach="fog" args={['#070a16', 12, 28]} />
-    <ambientLight intensity={0.7} />
+    <fog attach="fog" args={['#070a16', 13, 34]} />
+    <ambientLight intensity={0.65} />
     <pointLight position={[5, 8, 5]} intensity={35} color="#62d9ff" />
     <pointLight position={[-7, -3, -5]} intensity={22} color="#8d63ff" />
     <Stars radius={70} depth={45} count={1600} factor={3} saturation={0.3} fade speed={0.4} />
     <Float speed={1.1} rotationIntensity={0.08} floatIntensity={0.2}>
-      <Icosahedron args={[1.05, 2]}>
+      <Icosahedron args={[0.9, 2]}>
         <meshStandardMaterial color="#172c55" emissive="#153d77" emissiveIntensity={1.4} metalness={0.8} roughness={0.22} wireframe />
       </Icosahedron>
-      <Sphere args={[0.17, 24, 24]} position={[0, 0, 0]}>
-        <meshBasicMaterial color="#7deaff" />
-      </Sphere>
+      <Sphere args={[0.13, 24, 24]}><meshBasicMaterial color="#7deaff" /></Sphere>
     </Float>
-    {points.map((p, i) => <group key={i} position={p}>
-      <Sphere args={[i % 7 === 0 ? 0.075 : 0.035, 10, 10]}>
-        <meshBasicMaterial color={i % 11 === 0 ? '#ffb86b' : '#58dfff'} />
-      </Sphere>
-      {i % 6 === 0 && <Line points={[[0,0,0], [-p[0] * 0.18, -p[1] * 0.18, -p[2] * 0.18]]} color="#315b9d" transparent opacity={0.45} lineWidth={0.7} />}
-    </group>)}
-    <gridHelper args={[24, 48, '#1c4772', '#14213a']} position={[0, -2.4, 0]} />
-    <OrbitControls enableDamping dampingFactor={0.06} minDistance={4} maxDistance={18} />
+    {visibleEdges.map((edge, i) => {
+      const a = positions.get(edge.source)!;
+      const b = positions.get(edge.target)!;
+      return <Line key={edge.source + edge.target + i} points={[a, b]} color="#3979aa" transparent opacity={0.42} lineWidth={0.65} />;
+    })}
+    {visibleNodes.map((node, i) => {
+      const position = positions.get(node.id)!;
+      const active = selected === node.id;
+      const color = node.status === 'online' ? '#58dfff' : node.status === 'maintenance' ? '#b18aff' : '#ffad76';
+      return <mesh key={node.id} position={position} onClick={event => { event.stopPropagation(); onSelect(node.id); }}>
+        <sphereGeometry args={[active ? 0.105 : i % 9 === 0 ? 0.075 : 0.043, 12, 12]} />
+        <meshStandardMaterial color={active ? '#ffffff' : color} emissive={color} emissiveIntensity={active ? 2.4 : 0.8} metalness={0.35} roughness={0.25} />
+      </mesh>;
+    })}
+    <gridHelper args={[30, 60, '#1c4772', '#14213a']} position={[0, -2.7, 0]} />
+    <OrbitControls enableDamping dampingFactor={0.06} minDistance={4} maxDistance={24} />
   </Canvas>;
 }
 
 function App() {
   const [active, setActive] = useState('Command Nexus');
-  const [devices, setDevices] = useState<Device[]>([]);
+  const [devices, setDevices] = useState<Device[]>([]);\n  const [graph, setGraph] = useState<GraphData>({ nodes: [], edges: [] });\n  const [selectedDevice, setSelectedDevice] = useState<string | null>(null);
   const [overview, setOverview] = useState<Overview>({ device_count: 0, online: 0, offline: 0, events_per_second: 0, anomaly_count: 0, simulation_running: false });
   const [running, setRunning] = useState(false);
   const [apiState, setApiState] = useState<'checking'|'online'|'offline'>('checking');
@@ -133,7 +149,7 @@ function App() {
           <Metric icon={<ShieldCheck/>} label="ANOMALIES" value={overview.anomaly_count.toString()} foot="Current detected events" />
         </div>
         <div className="dashboard-grid">
-          <section className="panel universe-panel"><div className="panel-head"><div><span className="eyebrow">SPATIAL COMPUTING / 01</span><h2>Infrastructure Universe</h2></div><span className="panel-tag">INTERACTIVE 3D</span></div><div className="scene"><WorldScene devices={devices}/><div className="scene-overlay top-left"><span>ORBITAL VIEW</span><small>DRAG TO ROTATE · SCROLL TO ZOOM</small></div><div className="scene-overlay bottom-right"><span>{devices.length} NODES RENDERED</span><small>LIVE GRAPH PREVIEW</small></div></div></section>
+          <section className="panel universe-panel"><div className="panel-head"><div><span className="eyebrow">SPATIAL COMPUTING / 01</span><h2>Infrastructure Universe</h2></div><span className="panel-tag">INTERACTIVE 3D</span></div><div className="scene"><WorldScene graph={graph} onSelect={setSelectedDevice} selected={selectedDevice}/><div className="scene-overlay top-left"><span>ORBITAL VIEW</span><small>DRAG TO ROTATE · SCROLL TO ZOOM</small></div><div className="scene-overlay bottom-right"><span>{graph.nodes.length} NODES · {graph.edges.length} EDGES</span><small>CLICK NODES TO INSPECT · DRAG TO ORBIT</small></div>{selectedDevice && <div className="scene-selection"><span>SELECTED NODE</span><b>{graph.nodes.find(n => n.id === selectedDevice)?.label || selectedDevice}</b><small>{graph.nodes.find(n => n.id === selectedDevice)?.kind.replaceAll("_", " ")}</small><button onClick={() => setSelectedDevice(null)}>CLEAR SELECTION</button></div>}</div></section>
           <section className="panel telemetry-panel"><div className="panel-head"><div><span className="eyebrow">LIVE SYSTEM FEED</span><h2>Telemetry pulse</h2></div><span className="pulse-indicator">● LIVE</span></div><div className="pulse-visual"><div className="pulse-ring r1"/><div className="pulse-ring r2"/><div className="pulse-core"><Waves size={26}/></div></div><div className="pulse-stats"><div><small>SIMULATION</small><b>{overview.simulation_running ? 'RUNNING' : 'IDLE'}</b></div><div><small>OFFLINE</small><b>{overview.offline}</b></div></div><button className="button outline full" onClick={seedDevices} disabled={busy || apiState !== 'online'}><Boxes size={15}/> Generate 120 virtual devices</button><div className="scenario-control"><span>SCENARIO INJECTION</span><div>{[['normal','NORMAL'],['anomaly_burst','ANOMALY BURST'],['partial_outage','PARTIAL OUTAGE']].map(([key,label]) => <button key={key} className={scenario === key ? 'scenario-button selected' : 'scenario-button'} onClick={() => changeScenario(key)} disabled={busy || apiState !== 'online'}>{label}</button>)}</div></div></section>
         </div>
         <section className="panel device-panel"><div className="panel-head"><div><span className="eyebrow">SHARED ASSET REGISTRY</span><h2>Device intelligence</h2></div><div className="searchbox"><Search size={15}/><input value={filter} onChange={e => setFilter(e.target.value)} placeholder="Search device registry"/></div></div><div className="table-wrap"><table><thead><tr><th>DEVICE</th><th>CLASS</th><th>LOCATION</th><th>STATE</th><th>HEALTH</th><th>TELEMETRY</th><th>CONTROLS</th></tr></thead><tbody>{shownDevices.slice(0, 12).map(d => <tr key={d.device_id}><td><b>{d.name}</b><small>{d.device_id}</small></td><td>{d.device_type.replaceAll('_',' ')}</td><td>{d.location}</td><td><span className={d.status === 'online' ? 'state online' : 'state offline'}>{d.status}</span></td><td><div className="health"><span style={{width: d.health_score + '%'}}/><b>{d.health_score}%</b></div></td><td className="mono">{Object.entries(d.telemetry).slice(0,2).map(([k,v]) => k + ' ' + v.toFixed(1)).join(' · ') || '—'}</td><td><div className="row-controls"><button title="Inject anomaly" onClick={() => injectAnomaly(d.device_id)}><AlertTriangle size={13}/></button><button title="Toggle maintenance / online" onClick={() => toggleDeviceState(d)}><Power size={13}/></button></div></td></tr>)}</tbody></table>{shownDevices.length === 0 && <div className="empty">No devices found. Generate a starter fleet to populate the registry.</div>}</div></section>
