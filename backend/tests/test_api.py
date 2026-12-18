@@ -93,3 +93,12 @@ def test_seed_request_limit_is_enforced():
     with TestClient(app) as client:
         response = client.post("/api/v1/devices/seed?count=2001")
         assert response.status_code == 422
+
+def test_optional_messaging_and_storage_status_endpoints():
+    with TestClient(app) as client:
+        mqtt = client.get("/api/v1/messaging/mqtt")
+        influx = client.get("/api/v1/storage/influxdb")
+        assert mqtt.status_code == 200
+        assert influx.status_code == 200
+        assert mqtt.json()["enabled"] is False
+        assert influx.json()["enabled"] is False
