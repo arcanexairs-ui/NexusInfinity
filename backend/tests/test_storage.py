@@ -21,7 +21,7 @@ def test_sqlite_snapshot_round_trip(tmp_path, monkeypatch):
     assert store.load(restored) is True
     assert restored.device_count == original.device_count
     assert restored.get_device(created["device_id"])["name"] == "Persistence probe"
-    restored.set_device_state(created["device_id"], "offline")
-    assert restored.get_device(dependent["device_id"])["dependency_state"] == "degraded"
     assert restored.scenario == "anomaly_burst"
     assert restored.recent_events(1)[0]["event_type"] == "simulation.scenario_changed"
+    restored.set_device_state(created["device_id"], "offline")
+    assert restored.get_device(dependent["device_id"])["dependency_state"] == "degraded"
