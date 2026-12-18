@@ -6,7 +6,7 @@ NEXUS ∞ is an open-source IoT and Industrial IoT simulation platform. It model
 - `frontend/`: React, TypeScript, Vite, Three.js and React Three Fiber.
 - `backend/`: FastAPI, in-memory simulation engine and WebSocket snapshots.
 - `backend/app/messaging/`: optional MQTT telemetry/event publisher.
-- `backend/app/storage/`: optional InfluxDB time-series sink.
+- `backend/app/storage/`: optional InfluxDB time-series sink and SQLite snapshot persistence.
 - `infrastructure/`: Mosquitto and Grafana provisioning.
 - `docker-compose.yml`: local API + MQTT stack.
 - `docker-compose.observability.yml`: optional InfluxDB/Grafana wiring.
@@ -43,7 +43,7 @@ docker compose -f docker-compose.yml -f docker-compose.observability.yml --profi
 ``
 
 ## Important limitations
-The current registry and rolling history are in-memory. MQTT and InfluxDB are optional outbound sinks. The project is a software-only simulator and must not issue commands to physical industrial equipment. Public hosting must apply resource limits; serious fleet benchmarks should run locally.
+The registry and rolling history can be snapshotted to SQLite when `NEXUS_DB_PATH` is configured. MQTT and InfluxDB are optional outbound sinks. The project is a software-only simulator and must not issue commands to physical industrial equipment. Public hosting must apply resource limits; serious fleet benchmarks should run locally.
 
 ## Roadmap
 See [docs/ROADMAP.md](docs/ROADMAP.md).
