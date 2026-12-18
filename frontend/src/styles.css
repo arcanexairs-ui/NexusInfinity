@@ -40,3 +40,5 @@ body{font-size:18px}.panel-head h2{font-size:20px}.module-panel>.panel-head h2{f
 
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #75e6ff;outline-offset:3px}button:disabled{cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+.registry-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;color:#8296b4;font:9px 'IBM Plex Mono',monospace}.registry-pagination>div{display:flex;gap:6px}.registry-pagination .button{height:30px;font-size:10px}
