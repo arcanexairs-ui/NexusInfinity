@@ -27,8 +27,14 @@ engine.event_sink = mqtt_bridge.publish_event
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    yield
-    await engine.stop()
+    mqtt_bridge.start()
+    influx_store.start()
+    try:
+        yield
+    finally:
+        await engine.stop()
+        mqtt_bridge.stop()
+        influx_store.close()
 
 
 app = FastAPI(title="NEXUS Infinity API", description="Shared virtual infrastructure and IoT simulation API.", version="0.2.0")
@@ -172,6 +178,16 @@ async def create_rule(payload: AutomationRuleCreate):
 @app.get("/api/v1/metrics")
 async def metrics():
     return engine.metrics()
+
+
+@app.get("/api/v1/messaging/mqtt")
+async def mqtt_status():
+    return mqtt_bridge.status()
+
+
+@app.get("/api/v1/storage/influxdb")
+async def influx_status():
+    return influx_store.status()
 
 
 @app.websocket("/api/v1/stream")
