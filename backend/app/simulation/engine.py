@@ -27,7 +27,7 @@ class SimulationEngine:
         self.devices: dict[str, dict[str, Any]] = {}
         self.events: deque[dict[str, Any]] = deque(maxlen=2000)
         self.history: deque[dict[str, Any]] = deque(maxlen=20000)
-        self.rules: dict[str, dict[str, Any]] = {}
+        self.rules: dict[str, dict[str, Any]] = {}\n        self.telemetry_sink = None\n        self.event_sink = None
         self.running = False
         self.scenario = "normal"
         self._task: asyncio.Task | None = None
@@ -132,7 +132,7 @@ class SimulationEngine:
         value = meta["baseline"] + meta["amplitude"] * multiplier
         device["telemetry"] = {metric: round(value, 3)}
         device["last_seen"] = time.time()
-        self.history.append({"device_id": device_id, "metric": metric, "value": round(value, 3), "unit": meta["unit"], "timestamp": time.time(), "quality": "injected"})
+        record = {"device_id": device_id, "metric": metric, "value": round(value, 3), "unit": meta["unit"], "timestamp": time.time(), "quality": "injected"}\n        self.history.append(record)\n        if self.telemetry_sink:\n            self.telemetry_sink(record)
         self._event("telemetry.anomaly", device_id, {"metric": metric, "value": round(value, 3), "unit": meta["unit"], "method": "operator_injection"})
         self.evaluate_rules(device, metric, value)
         return {"device_id": device_id, "metric": metric, "value": round(value, 3), "unit": meta["unit"]}
@@ -182,7 +182,7 @@ class SimulationEngine:
         return {"scenario": scenario, "running": self.running}
 
     def _event(self, event_type: str, device_id: str | None, payload: dict[str, Any]) -> None:
-        self.events.append({"event_id": uuid.uuid4().hex, "event_type": event_type, "device_id": device_id, "timestamp": time.time(), "payload": payload})
+        event = {"event_id": uuid.uuid4().hex, "event_type": event_type, "device_id": device_id, "timestamp": time.time(), "payload": payload}\n        self.events.append(event)\n        if self.event_sink:\n            self.event_sink(event)
 
     async def start(self) -> None:
         if self.running:
@@ -233,7 +233,7 @@ class SimulationEngine:
             rounded = round(value, 3)
             device["telemetry"] = {metric: rounded}
             device["last_seen"] = now
-            self.history.append({"device_id": device["device_id"], "metric": metric, "value": rounded, "unit": meta["unit"], "timestamp": now, "quality": "synthetic"})
+            record = {"device_id": device["device_id"], "metric": metric, "value": rounded, "unit": meta["unit"], "timestamp": now, "quality": "synthetic"}\n            self.history.append(record)\n            if self.telemetry_sink:\n                self.telemetry_sink(record)
             if injected:
                 self._event("telemetry.anomaly", device["device_id"], {"metric": metric, "value": rounded, "unit": meta["unit"], "method": "synthetic_scenario"})
             self.evaluate_rules(device, metric, value)
