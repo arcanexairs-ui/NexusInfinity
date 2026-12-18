@@ -45,8 +45,10 @@ docker compose -f docker-compose.yml -f docker-compose.observability.yml --profi
 ## Important limitations
 The registry and rolling history can be snapshotted to SQLite when `NEXUS_DB_PATH` is configured. MQTT and InfluxDB are optional outbound sinks. The project is a software-only simulator and must not issue commands to physical industrial equipment. Public hosting must apply resource limits; serious fleet benchmarks should run locally.
 
-## Roadmap
-See [docs/ROADMAP.md](docs/ROADMAP.md).
+## Engineering reports
+- [Implementation roadmap](docs/ROADMAP.md)
+- [Measured simulator benchmarks](docs/BENCHMARKS.md)
+- [Public free-tier deployment guide](docs/DEPLOYMENT.md)
 
 ## License
 MIT. See [LICENSE](LICENSE).
