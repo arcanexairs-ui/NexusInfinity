@@ -87,6 +87,14 @@ Goal: evaluate the simulator as an engineering system.
 
 Concepts: performance engineering, statistical evaluation, backpressure, reproducibility, system architecture.
 
+Additional workspaces:
+- Edge Computing: aggregate device telemetry by virtual site gateway and compare mean/min/max policies.
+- Environmental Lab: inspect metric distributions, means, ranges and standard deviations.
+- Data Science Lab: derive per-device feature rows from the retained telemetry window.
+- Reliability Lab: inspect loaded-fleet availability and the lowest health-score assets.
+- Security Observatory: inspect MQTT command-channel status and the operational audit stream.
+- Digital Twin Studio: select a live asset and change its virtual operating state.
+
 ## Engineering discipline
 - Synthetic readings must be labelled as synthetic.
 - Benchmarks must report actual measurements and the exact scope of what was measured.
