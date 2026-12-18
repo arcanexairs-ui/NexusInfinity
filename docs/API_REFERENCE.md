@@ -23,8 +23,8 @@ Interactive OpenAPI documentation: /docs
 | GET | /api/v1/devices/{device_id} | Inspect one virtual device |
 | PATCH | /api/v1/devices/{device_id}/state | Change virtual state |
 | POST | /api/v1/devices/{device_id}/inject-anomaly | Inject a synthetic outlier |
-| POST | /api/v1/devices/{source_id}/connect/{target_id} | Create a directed graph relationship |
-| GET | /api/v1/graph | Shared graph projection with nodes and edges |
+| POST | /api/v1/devices/{source_id}/connect/{target_id} | Create a directed dependency relationship: source feeds target; upstream degradation propagates downstream. |
+| GET | /api/v1/graph | Shared graph projection with nodes, dependency-health state and feed edges |
 
 Device creation body:
 ```json
