@@ -28,9 +28,22 @@ class SQLiteSnapshotStore:
             return False
         payload = json.loads(row[0])
         engine.devices = payload.get("devices", {})
-        for device in engine.devices.values():
+        engine._dependents.clear()
+        for source_id, device in engine.devices.items():
             device.setdefault("upstream_dependencies", [])
             device.setdefault("dependency_state", "healthy")
+            for target_id in device.get("relationships", []):
+                target = engine.devices.get(target_id)
+                if target is None:
+                    continue
+                target.setdefault("upstream_dependencies", [])
+                target.setdefault("dependency_state", "healthy")
+                if source_id not in target["upstream_dependencies"]:
+                    target["upstream_dependencies"].append(source_id)
+                engine._dependents[source_id].add(target_id)
+        for target_id, device in engine.devices.items():
+            for source_id in device.get("upstream_dependencies", []):
+                engine._dependents[source_id].add(target_id)
         engine.events = deque(payload.get("events", []), maxlen=2000)
         engine.history = deque(payload.get("history", []), maxlen=20000)
         engine.rules = payload.get("rules", {})
