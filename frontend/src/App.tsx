@@ -111,12 +111,18 @@ function App() {
             setScenario(message.overview.scenario || 'normal');
             setRunning(Boolean(message.overview.simulation_running));
             const stateEvents = (message.events || []).filter((item: { event_type: string }) => item.event_type === 'device.state_changed');
-            if (stateEvents.length) {
+            const dependencyEvents = (message.events || []).filter((item: { event_type: string }) => item.event_type === 'device.dependency_state_changed');
+            if (stateEvents.length || dependencyEvents.length) {
               setGraph(current => ({
                 ...current,
                 nodes: current.nodes.map(node => {
                   const change = stateEvents.find((item: { device_id: string; payload: Record<string, unknown> }) => item.device_id === node.id);
-                  return change ? { ...node, status: String(change.payload.to || change.payload.status || node.status) } : node;
+                  const dependency = dependencyEvents.find((item: { device_id: string; payload: Record<string, unknown> }) => item.device_id === node.id);
+                  return {
+                    ...node,
+                    status: change ? String(change.payload.to || change.payload.status || node.status) : node.status,
+                    dependency_state: dependency ? String(dependency.payload.state || node.dependency_state || 'healthy') : node.dependency_state,
+                  };
                 }),
               }));
             }
