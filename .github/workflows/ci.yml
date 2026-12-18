@@ -19,7 +19,7 @@ jobs:
         working-directory: backend
         env:
           PYTHONPATH: .
-      - run: python scripts/benchmark.py --device-counts 100 1000 10000 --ticks 2
+      - run: python scripts/benchmark.py --device-counts 100 1000 10000 50000 --ticks 2
         working-directory: backend
 
   frontend:
