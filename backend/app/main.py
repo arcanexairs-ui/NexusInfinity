@@ -5,7 +5,7 @@ import time
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -101,6 +101,45 @@ async def recent_events(limit: int = Query(default=50, ge=1, le=500)):
 @app.get("/api/v1/metrics")
 async def metrics():
     return engine.metrics()
+
+
+@app.websocket("/api/v1/stream")
+async def telemetry_stream(websocket: WebSocket):
+    """Push compact shared-state updates to connected interactive workspaces."""
+    await websocket.accept()
+    try:
+        while True:
+            await websocket.send_json({
+                "type": "infrastructure.snapshot",
+                "timestamp": time.time(),
+                "overview": engine.overview(),
+                "events": engine.recent_events(12),
+            })
+            await asyncio.sleep(1)
+    except WebSocketDisconnect:
+        return
+
+
+@app.get("/api/v1/graph")
+async def infrastructure_graph():
+    """Return a graph projection from the canonical device registry."""
+    nodes = [
+        {
+            "id": d["device_id"],
+            "label": d["name"],
+            "kind": d["device_type"],
+            "status": d["status"],
+            "location": d["location"],
+        }
+        for d in engine.devices.values()
+    ]
+    edges = [
+        {"source": d["device_id"], "target": target, "kind": "connected-to"}
+        for d in engine.devices.values()
+        for target in d.get("relationships", [])
+        if target in engine.devices
+    ]
+    return {"nodes": nodes, "edges": edges}
 
 
 @app.get("/api/v1/time")
