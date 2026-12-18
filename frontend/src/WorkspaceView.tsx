@@ -279,7 +279,10 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
 
   useEffect(() => {
     setNotice('');
-    if (active === 'Device Registry') {\n      fetch(api + '/api/v1/devices?limit=1000').then(r => r.json()).then(v => setRegistryItems(v.items || [])).catch(() => setRegistryItems(devices));\n    }\n    if (active === 'Anomaly Lab' || active === 'Security Observatory' || active === 'System Observatory' || active === 'Reliability Lab') {
+    if (active === 'Device Registry') {
+      fetch(api + '/api/v1/devices?limit=1000').then(r => r.json()).then(v => setRegistryItems(v.items || [])).catch(() => setRegistryItems(devices));
+    }
+    if (active === 'Anomaly Lab' || active === 'Security Observatory' || active === 'System Observatory' || active === 'Reliability Lab') {
       fetch(api + '/api/v1/events?limit=150').then(r => r.json()).then(v => setEvents(v.items || [])).catch(() => setEvents([]));
     }
     if (active === 'Telemetry Engine' || active === 'Data Science Lab') {
