@@ -39,10 +39,16 @@ class MqttTelemetryBridge:
         client.on_disconnect = self._on_disconnect
         client.on_message = self._on_message
         client.max_queued_messages_set(5000)
-        client.connect_async(self.host, self.port, keepalive=30)
-        client.loop_start()
+        try:
+            # Prefer an immediate handshake when Compose has confirmed broker readiness.
+            client.connect(self.host, self.port, keepalive=30)
+        except OSError:
+            # Keep the API available if an optional external broker is temporarily offline.
+            logger.warning("Initial MQTT connection failed; retrying asynchronously", exc_info=True)
+            client.connect_async(self.host, self.port, keepalive=30)
         self.client = client
-        logger.info("MQTT bridge connection scheduled for %s:%s", self.host, self.port)
+        client.loop_start()
+        logger.info("MQTT bridge connection started for %s:%s", self.host, self.port)
 
     def stop(self) -> None:
         if self.client is not None:
