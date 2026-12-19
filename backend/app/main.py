@@ -69,7 +69,7 @@ app.add_middleware(CORSMiddleware, allow_origins=cors_origins, allow_credentials
 
 class DeviceCreate(BaseModel):
     name: str = Field(min_length=2, max_length=80)
-    device_type: Literal["temperature_sensor", "humidity_sensor", "pressure_sensor", "vibration_sensor", "energy_meter", "flow_sensor", "air_quality_sensor"] = "temperature_sensor"
+    device_type: Literal["temperature_sensor", "humidity_sensor", "pressure_sensor", "vibration_sensor", "energy_meter", "flow_sensor", "air_quality_sensor", "soil_moisture_sensor", "occupancy_sensor", "traffic_sensor"] = "temperature_sensor"
     location: str = Field(default="LAB-01", max_length=100)
 
 
