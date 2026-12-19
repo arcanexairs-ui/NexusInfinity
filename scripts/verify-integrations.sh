@@ -2,7 +2,7 @@
 set -euo pipefail
 
 BASE=(docker compose -f docker-compose.yml -f docker-compose.observability.yml --profile integration --profile observability)
-cleanup() { status=$?; if [ "$status" -ne 0 ]; then echo "Integration failure diagnostics:"; "${BASE[@]}" ps; "${BASE[@]}" logs --tail=120 api mosquitto nodered influxdb grafana || true; fi; "${BASE[@]}" down -v --remove-orphans; }
+cleanup() { status=$?; if [ "$status" -ne 0 ]; then echo "Integration failure diagnostics:"; "${BASE[@]}" ps; "${BASE[@]}" logs --tail=120 api mosquitto nodered influxdb grafana || true; fi; "${BASE[@]}" down --remove-orphans; }
 trap cleanup EXIT
 
 "${BASE[@]}" up -d --build
@@ -26,7 +26,7 @@ curl -fsS http://127.0.0.1:1880/flows | grep -q 'nexus-telemetry-flow'
 curl -fsS -u admin:nexus-local-only-password http://127.0.0.1:3000/api/dashboards/uid/nexus-overview | grep -q 'nexus-overview'
 curl -fsS -u admin:nexus-local-only-password http://127.0.0.1:3000/api/datasources/uid/nexus-influx/health | grep -q 'OK'
 
-TOPIC=nexus/v1/integration/nodered/telemetry
+sleep 8 # Let Node-RED finish its MQTT broker subscription handshake.\nTOPIC=nexus/v1/integration/nodered/telemetry
 docker compose exec -T mosquitto mosquitto_sub -h 127.0.0.1 -t "$TOPIC" -C 1 -W 45 > /tmp/nexus-nodered-sample.json &
 SUB_PID=$!
 curl -fsS -X POST http://127.0.0.1:8000/api/v1/simulation/start >/dev/null
