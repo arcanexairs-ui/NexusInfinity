@@ -12,9 +12,18 @@ NEXUS ∞ is an open-source IoT and Industrial IoT simulation platform. It model
 - `docker-compose.observability.yml`: optional InfluxDB/Grafana wiring.
 - `docs/`: architecture, development and roadmap.
 
-## Quick start
-Requirements: Node.js 22+, Python 3.11+, Git.
+## Quick start — Windows (recommended)
+Requirements: Windows 10/11, Docker Desktop with the Docker Engine running, and Git to clone the repository. The one-click launcher starts the complete local stack (frontend, API, MQTT, Node-RED, InfluxDB and Grafana), waits for the website/API, and opens the app.
 
+1. Install and open [Docker Desktop](https://www.docker.com/products/docker-desktop/). Wait until its engine is running.
+2. Double-click `START-WINDOWS.bat` in the repository root. On first run, Docker downloads the required images and builds the app; this may take several minutes.
+3. Open http://localhost:5173 if the browser does not open automatically.
+4. To stop the services without deleting saved data, double-click `STOP-WINDOWS.bat`.
+
+The launcher uses Docker named volumes for persistent application/telemetry data. `docker compose down` preserves those volumes; do not use `-v` unless you intentionally want to erase them. All published ports bind to `127.0.0.1`, so the stack is intended for this computer, not public access.
+
+## Manual development quick start
+Requirements: Node.js 22+, Python 3.11+, Git.
 Backend:
 ```powershell
 cd backend
