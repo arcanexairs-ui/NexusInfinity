@@ -37,3 +37,36 @@ def test_physics_simulation_is_used_by_engine_telemetry_tick(monkeypatch):
     latest = engine.telemetry_history(device["device_id"], 1)
     assert latest
     assert 0.0 <= latest[0]["value"] <= 1000.0
+
+
+def test_traffic_flow_model_obeys_bounded_fundamental_diagram():
+    simulator = DomainPhysicsSimulator()
+    device = {
+        "device_id": "NX-ROAD-001",
+        "device_type": "traffic_sensor",
+        "location": "CITY-01",
+        "telemetry_meta": {"baseline": 800.0},
+    }
+    values = [simulator.step(device, 1770000000.0 + offset) for offset in (0.0, 60.0, 120.0, 180.0)]
+    assert all(0.0 < value < 5000.0 for value in values)
+    assert len(set(values)) > 1
+
+
+def test_soil_moisture_and_occupancy_models_stay_within_physical_bounds():
+    simulator = DomainPhysicsSimulator()
+    soil = {
+        "device_id": "NX-SOIL-001",
+        "device_type": "soil_moisture_sensor",
+        "location": "AGRI-01",
+        "telemetry_meta": {"baseline": 48.0},
+    }
+    occupancy = {
+        "device_id": "NX-OCC-001",
+        "device_type": "occupancy_sensor",
+        "location": "BUILD-A",
+        "telemetry_meta": {"baseline": 55.0},
+    }
+    soil_value = simulator.step(soil, 1770000000.0)
+    occupancy_value = simulator.step(occupancy, 1770000000.0)
+    assert 12.0 <= soil_value <= 75.0
+    assert 0.0 <= occupancy_value <= 100.0
