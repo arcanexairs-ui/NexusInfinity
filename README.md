@@ -57,7 +57,7 @@ docker compose -f docker-compose.yml -f docker-compose.observability.yml --profi
 - `cd frontend && npx playwright install chromium && npm run test:e2e` — Chromium browser E2E suite.
 - `bash scripts/verify-integrations.sh` — live Docker MQTT → Node-RED → InfluxDB → Grafana integration check.
 - `./scripts/verify-windows.ps1` — equivalent Windows/Docker Desktop live integration check.
-- Latest full CI run 308 passed backend (30 tests), frontend, Docker, live MQTT → Node-RED → InfluxDB → Grafana panel-query validation, Linux + Windows Chromium E2E (4 tests each), and Windows PowerShell syntax checks.
+- The GitHub Actions workflow runs backend tests and benchmarks, frontend type-check/build, Docker Compose configuration and image builds, live MQTT → Node-RED → InfluxDB → Grafana integration checks, Linux + Windows Chromium E2E, and Windows PowerShell syntax validation. Check the repository Actions tab for the current run result.
 
 ## Important limitations
 The registry and rolling history can be snapshotted to SQLite when `NEXUS_DB_PATH` is configured. MQTT and InfluxDB are optional sinks. Reduced-order synthetic models cover thermal/occupancy response, energy demand, hydraulic flow, soil-water balance, traffic speed-density-flow, rotating equipment wear and pollutant/ventilation balance; they are educational approximations, not calibrated plant models. The project is a software-only simulator and must not issue commands to physical industrial equipment. Public hosting must apply resource limits; serious fleet benchmarks should run locally.
