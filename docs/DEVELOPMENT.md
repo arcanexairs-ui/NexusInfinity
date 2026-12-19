@@ -54,7 +54,7 @@ docker compose -f docker-compose.yml -f docker-compose.emqx.yml --profile emqx u
 ```powershell
 docker compose --profile integration up -d mosquitto nodered
 ```
-Open http://localhost:1880. In Node-RED choose Menu → Import → select `infrastructure/nodered/nexus-flows.json` from the repository. Deploy the flow to inspect the simulator's MQTT telemetry and event topics. The broker hostname in the imported flow is `mosquitto`, which resolves inside the Compose network.
+Open http://localhost:1880. The Compose service automatically loads `infrastructure/nodered/nexus-flows.json`; no manual import is required. The flow validates incoming telemetry and forwards normalized samples to `nexus/v1/integration/nodered/telemetry` for downstream integration checks. The broker hostname is `mosquitto`, which resolves inside the Compose network.
 
 ## Start the full local observability stack
 ```powershell
@@ -78,14 +78,26 @@ pytest
 Frontend:
 ```powershell
 cd frontend
+npm install
 npm run typecheck
 npm run build
+npx playwright install chromium
+npm run test:e2e
 ```
+Full live integration checks (Docker Desktop must be running; services remain running for inspection):
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+./scripts/verify-windows.ps1
+```
+The script verifies API/frontend readiness, MQTT publication, Node-RED forwarding, live InfluxDB writes, and Grafana dashboard/datasource health. Linux CI runs `bash scripts/verify-integrations.sh` against a temporary Docker stack.
 
 ## Current engineering boundaries
 - When `NEXUS_DB_PATH` is configured, the API writes a SQLite snapshot every 10 seconds and during graceful shutdown. The Docker stack uses a named volume. Public Render free storage is ephemeral, so its snapshot is not durable across all service replacements.
-- MQTT and InfluxDB are optional outbound telemetry sinks. MQTT uses QoS 0; the app does not yet consume MQTT commands. SQLite is optional local snapshot persistence.
+- MQTT telemetry/events are published at QoS 0; validated MQTT virtual-device state commands are subscribed at QoS 1. Commands only affect simulated device records, never physical equipment. InfluxDB is an optional time-series sink; SQLite is optional local snapshot persistence.
 - The graph currently models virtual devices and directed relationships. Site, zone, gateway and asset node classes are planned.
 - The included Mosquitto configuration is localhost development-only. A public broker needs authentication, TLS, ACLs and quotas.
 - The public simulator must remain a virtual model and must not connect to real industrial control systems.
 - Public free-tier hosting has resource limits. Run high-volume device benchmarks locally and publish measured results rather than assumptions.
+
+## Reduced-order physics models
+The simulation engine uses bounded synthetic models for first-order building thermal response and occupancy loads, diurnal energy demand, pump-head/flow response, agricultural soil-water loss, rotating-equipment wear/vibration, and pollutant-source/ventilation balance. Inspect the catalog at `GET /api/v1/physics/models`. These are reduced-order educational digital-twin approximations, not calibrated plant models, safety systems, forecasts, or closed-loop control. Calibrate parameters against real labelled site data before using the models for engineering decisions.
