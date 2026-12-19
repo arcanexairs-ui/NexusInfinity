@@ -9,6 +9,7 @@ from collections import defaultdict, deque
 from typing import Any
 
 from app.analytics.anomaly import RollingMADDetector
+from app.simulation.physics import DomainPhysicsSimulator
 
 DEVICE_TYPES = {
     "temperature_sensor": ("temperature", 22.0, 8.0, "°C"),
@@ -33,6 +34,7 @@ class SimulationEngine:
         self.history: deque[dict[str, Any]] = deque(maxlen=20000)
         self.rules: dict[str, dict[str, Any]] = {}
         self.anomaly_detector = RollingMADDetector()
+        self.physics = DomainPhysicsSimulator()
         self.telemetry_sink = None
         self.event_sink = None
         self.running = False
@@ -299,8 +301,8 @@ class SimulationEngine:
             if device["status"] != "online":
                 continue
             meta = device["telemetry_meta"]
-            phase = now / 17 + int(device["device_id"][-2:], 16)
-            value = meta["baseline"] + math.sin(phase) * meta["amplitude"] * 0.35 + random.gauss(0, meta["amplitude"] * 0.035)
+            value = self.physics.step(device, now, self.scenario)
+            value += random.gauss(0, meta["amplitude"] * 0.018)
             injected = self.scenario == "anomaly_burst" and random.random() < 0.08
             injected = injected or random.random() < 0.0008
             if injected:
