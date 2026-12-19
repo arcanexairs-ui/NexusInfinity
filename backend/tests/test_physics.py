@@ -47,8 +47,8 @@ def test_traffic_flow_model_obeys_bounded_fundamental_diagram():
         "location": "CITY-01",
         "telemetry_meta": {"baseline": 800.0},
     }
-    values = [simulator.step(device, 1770000000.0 + offset) for offset in (0.0, 60.0, 120.0, 180.0)]
-    assert all(0.0 < value < 5000.0 for value in values)
+    values = [simulator.step(device, 1770000000.0 + 19200.0 + offset) for offset in (0.0, 60.0, 120.0, 180.0)]
+    assert all(1000.0 < value < 5000.0 for value in values)
     assert len(set(values)) > 1
 
 
