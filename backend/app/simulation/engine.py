@@ -106,7 +106,7 @@ class SimulationEngine:
             self._event("graph.edge_created", source_id, {"target": target_id, "kind": "feeds"})
         return {"source": source_id, "target": target_id, "kind": "feeds"}
 
-    def set_device_state(self, device_id: str, status: str) -> dict[str, Any]:
+    def set_device_state(self, device_id: str, status: str, source: str = "operator") -> dict[str, Any]:
         if status not in {"online", "offline", "maintenance"}:
             raise ValueError("status must be online, offline, or maintenance")
         device = self.devices.get(device_id)
@@ -115,7 +115,7 @@ class SimulationEngine:
         previous = device["status"]
         device["status"] = status
         if previous != status:
-            self._event("device.state_changed", device_id, {"from": previous, "to": status, "source": "operator"})
+            self._event("device.state_changed", device_id, {"from": previous, "to": status, "source": source})
             self._recompute_dependents(device_id)
         return self.public_device(device)
 
@@ -189,7 +189,7 @@ class SimulationEngine:
                 "threshold": rule["threshold"], "action": rule["action"],
             })
             if rule["action"] == "set_maintenance":
-                device["status"] = "maintenance"
+                self.set_device_state(device["device_id"], "maintenance", source="automation")
 
     def inject_anomaly(self, device_id: str, multiplier: float = 4.0) -> dict[str, Any]:
         device = self.devices.get(device_id)
@@ -289,12 +289,13 @@ class SimulationEngine:
         now = time.time()
         emitted = 0
         for device in self.devices.values():
-            if self.scenario == "partial_outage" and random.random() < 0.01:
-                device["status"] = "offline"
+            if self.scenario == "partial_outage" and device["status"] == "online" and random.random() < 0.01:
+                self.set_device_state(device["device_id"], "offline", source="scenario")
             elif self.scenario == "partial_outage" and device["status"] == "offline" and random.random() < 0.08:
-                device["status"] = "online"
-            elif self.scenario != "partial_outage" and random.random() < 0.001:
-                device["status"] = "offline" if device["status"] == "online" else "online"
+                self.set_device_state(device["device_id"], "online", source="scenario")
+            elif self.scenario != "partial_outage" and device["status"] in {"online", "offline"} and random.random() < 0.001:
+                next_status = "offline" if device["status"] == "online" else "online"
+                self.set_device_state(device["device_id"], next_status, source="simulation")
             if device["status"] != "online":
                 continue
             meta = device["telemetry_meta"]
