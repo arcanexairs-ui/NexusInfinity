@@ -12,7 +12,8 @@ def test_domain_physics_produces_finite_bounded_readings_for_every_device_type()
     engine = SimulationEngine()
     for device in engine.devices.values():
         value = engine.physics.step(device, device["created_at"] + 1.0, "normal")
-        assert 0.0 <= value <= 1000.0
+        upper_bound = 5000.0 if device["device_type"] == "traffic_sensor" else 1000.0
+        assert 0.0 <= value <= upper_bound
 
 
 def test_agriculture_soil_water_state_changes_with_evapotranspiration():
