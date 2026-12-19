@@ -2,7 +2,7 @@
 set -euo pipefail
 
 BASE=(docker compose -f docker-compose.yml -f docker-compose.observability.yml --profile integration --profile observability)
-cleanup() { "${BASE[@]}" down -v --remove-orphans; }
+cleanup() { status=$?; if [ "$status" -ne 0 ]; then echo "Integration failure diagnostics:"; "${BASE[@]}" ps; "${BASE[@]}" logs --tail=120 api mosquitto nodered influxdb grafana || true; fi; "${BASE[@]}" down -v --remove-orphans; }
 trap cleanup EXIT
 
 "${BASE[@]}" up -d --build
