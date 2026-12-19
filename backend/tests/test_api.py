@@ -215,3 +215,23 @@ def test_fastapi_lifespan_initializes_optional_integrations(monkeypatch):
     monkeypatch.setattr(influx_store, "start", lambda: started.append("influx"))
     with TestClient(app):
         assert started == ["mqtt", "influx"]
+
+
+def test_new_domain_sensor_classes_and_automation_metrics_are_supported():
+    with TestClient(app) as client:
+        created = client.post("/api/v1/devices", json={
+            "name": "Roadside traffic counter",
+            "device_type": "traffic_sensor",
+            "location": "CITY-01",
+        })
+        assert created.status_code == 200
+        assert "traffic_flow" in created.json()["telemetry"]
+
+        rule = client.post("/api/v1/automation/rules", json={
+            "name": "Traffic congestion threshold",
+            "metric": "traffic_flow",
+            "operator": "gt",
+            "threshold": 1800,
+            "action": "raise_alert",
+        })
+        assert rule.status_code == 200
