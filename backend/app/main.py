@@ -83,7 +83,7 @@ class ScenarioUpdate(BaseModel):
 
 class AutomationRuleCreate(BaseModel):
     name: str = Field(min_length=2, max_length=80)
-    metric: Literal["temperature", "humidity", "pressure", "vibration", "power", "flow", "air_quality"]
+    metric: Literal["temperature", "humidity", "pressure", "vibration", "power", "flow", "air_quality", "soil_moisture", "occupancy", "traffic_flow"]
     operator: Literal["gt", "lt"]
     threshold: float
     action: Literal["raise_alert", "set_maintenance"] = "raise_alert"
