@@ -164,3 +164,35 @@ def test_api_dependency_edge_propagates_and_appears_in_graph():
         target_node = next(node for node in graph["nodes"] if node["id"] == target["device_id"])
         assert target_node["dependency_state"] == "degraded"
         assert client.get("/api/v1/overview").json()["degraded"] >= 1
+
+
+def test_automation_state_action_emits_auditable_transition_and_degrades_dependents():
+    with TestClient(app) as client:
+        source = client.post("/api/v1/devices", json={"name": "Automation upstream"}).json()
+        target = client.post("/api/v1/devices", json={"name": "Automation downstream"}).json()
+        connected = client.post(f"/api/v1/devices/{source['device_id']}/connect/{target['device_id']}")
+        assert connected.status_code == 200
+
+        rule = client.post("/api/v1/automation/rules", json={
+            "name": "Move hot asset to maintenance",
+            "metric": "temperature",
+            "operator": "gt",
+            "threshold": 0,
+            "action": "set_maintenance",
+        })
+        assert rule.status_code == 200
+        injected = client.post(f"/api/v1/devices/{source['device_id']}/inject-anomaly")
+        assert injected.status_code == 200
+
+        updated_source = client.get(f"/api/v1/devices/{source['device_id']}").json()
+        updated_target = client.get(f"/api/v1/devices/{target['device_id']}").json()
+        assert updated_source["status"] == "maintenance"
+        assert updated_target["dependency_state"] == "degraded"
+
+        events = client.get("/api/v1/events?limit=100").json()["items"]
+        transition = next(
+            event for event in events
+            if event["event_type"] == "device.state_changed"
+            and event["device_id"] == source["device_id"]
+        )
+        assert transition["payload"]["source"] == "automation"
