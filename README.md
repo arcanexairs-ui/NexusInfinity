@@ -4,10 +4,10 @@ NEXUS ∞ is an open-source IoT and Industrial IoT simulation platform. It model
 
 ## Architecture
 - `frontend/`: React, TypeScript, Vite, Three.js and React Three Fiber.
-- `backend/`: FastAPI, in-memory simulation engine and WebSocket snapshots.
+- `backend/`: FastAPI, reduced-order domain physics simulation engine and WebSocket snapshots.
 - `backend/app/messaging/`: optional MQTT telemetry/event publisher.
 - `backend/app/storage/`: optional InfluxDB time-series sink and SQLite snapshot persistence.
-- `infrastructure/`: Mosquitto and Grafana provisioning.
+- `infrastructure/`: Mosquitto, auto-loaded Node-RED flows and Grafana provisioning.
 - `docker-compose.yml`: local API + MQTT stack.
 - `docker-compose.observability.yml`: optional InfluxDB/Grafana wiring.
 - `docs/`: architecture, development and roadmap.
@@ -42,8 +42,16 @@ Full local observability:
 docker compose -f docker-compose.yml -f docker-compose.observability.yml --profile observability up --build
 ``
 
+## Verification
+- `cd backend && pytest` — backend unit/API tests.
+- `cd frontend && npm install && npm run typecheck && npm run build` — frontend checks.
+- `cd frontend && npx playwright install chromium && npm run test:e2e` — Chromium browser E2E suite.
+- `bash scripts/verify-integrations.sh` — live Docker MQTT → Node-RED → InfluxDB → Grafana integration check.
+- `./scripts/verify-windows.ps1` — equivalent Windows/Docker Desktop live integration check.
+- Latest full CI run 275 passed all backend, frontend, container, live-integration, browser E2E and Windows PowerShell syntax jobs.
+
 ## Important limitations
-The registry and rolling history can be snapshotted to SQLite when `NEXUS_DB_PATH` is configured. MQTT and InfluxDB are optional outbound sinks. The project is a software-only simulator and must not issue commands to physical industrial equipment. Public hosting must apply resource limits; serious fleet benchmarks should run locally.
+The registry and rolling history can be snapshotted to SQLite when `NEXUS_DB_PATH` is configured. MQTT and InfluxDB are optional sinks. Reduced-order synthetic models cover thermal/occupancy response, energy demand, hydraulic flow, soil-water balance, rotating equipment wear and pollutant/ventilation balance; they are educational approximations, not calibrated plant models. The project is a software-only simulator and must not issue commands to physical industrial equipment. Public hosting must apply resource limits; serious fleet benchmarks should run locally.
 
 ## Engineering reports
 - [Implementation roadmap](docs/ROADMAP.md)
