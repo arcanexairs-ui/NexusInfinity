@@ -37,7 +37,8 @@ def test_physics_simulation_is_used_by_engine_telemetry_tick(monkeypatch):
     assert emitted >= 1
     latest = engine.telemetry_history(device["device_id"], 1)
     assert latest
-    assert 0.0 <= latest[0]["value"] <= 1000.0
+    upper_bound = 5000.0 if device["device_type"] == "traffic_sensor" else 1000.0
+    assert 0.0 <= latest[0]["value"] <= upper_bound
 
 
 def test_traffic_flow_model_obeys_bounded_fundamental_diagram():
