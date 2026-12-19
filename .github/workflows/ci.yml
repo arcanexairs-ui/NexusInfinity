@@ -79,3 +79,31 @@ jobs:
           curl -fsS -u admin:nexus-local-only-password http://127.0.0.1:3000/api/datasources/uid/nexus-influx > /dev/null
       - if: always()
         run: docker compose -f docker-compose.yml -f docker-compose.observability.yml --profile observability down -v
+
+  browser-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+        working-directory: backend
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run test:e2e
+        working-directory: frontend
+        env:
+          CI: "true"
+
+  live-integrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate live MQTT, Node-RED, InfluxDB and Grafana flow
+        run: bash scripts/verify-integrations.sh
