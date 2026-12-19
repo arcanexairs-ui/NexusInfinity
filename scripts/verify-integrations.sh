@@ -62,5 +62,40 @@ for attempt in $(seq 1 40); do
   sleep 2
 done
 grep -q 'nexus_telemetry' /tmp/nexus-influx-live.csv
+python - <<'PY'
+import json
+query = {
+    "from": "now-10m",
+    "to": "now",
+    "queries": [{
+        "refId": "A",
+        "datasource": {"type": "influxdb", "uid": "nexus-influx"},
+        "query": 'from(bucket: "telemetry") |> range(start: -10m) |> filter(fn: (r) => r._measurement == "nexus_telemetry" and r._field == "value") |> last()',
+        "queryType": "flux",
+        "rawQuery": True,
+        "format": "table",
+        "intervalMs": 1000,
+        "maxDataPoints": 1000,
+    }],
+}
+with open("/tmp/nexus-grafana-query.json", "w", encoding="utf-8") as stream:
+    json.dump(query, stream)
+PY
+curl -fsS -u admin:nexus-local-only-password -H 'Content-Type: application/json' \
+  --data-binary @/tmp/nexus-grafana-query.json http://127.0.0.1:3000/api/ds/query \
+  > /tmp/nexus-grafana-result.json
+python - <<'PY'
+import json
+with open("/tmp/nexus-grafana-result.json", encoding="utf-8") as stream:
+    response = json.load(stream)
+frames = response.get("results", {}).get("A", {}).get("frames", [])
+rows = sum(
+    max((len(column) for column in frame.get("data", {}).get("values", [])), default=0)
+    for frame in frames
+)
+if rows < 1:
+    raise SystemExit(f"Grafana query returned no live telemetry rows: {response}")
+print(f"Grafana executed the live InfluxDB telemetry query ({rows} returned value(s)).")
+PY
 curl -fsS -u admin:nexus-local-only-password http://127.0.0.1:3000/api/datasources/uid/nexus-influx/health | grep -q 'OK'
-echo "Grafana datasource health and provisioned dashboard verified against the live InfluxDB stack."
+echo "Grafana datasource health, provisioned dashboard and live panel query verified against InfluxDB."
