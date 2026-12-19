@@ -47,7 +47,7 @@
 - [x] API and unit tests for registry, graph, scenarios, automation, limits, anomaly detection and storage
 
 ## Remaining engineering work
-- [x] Verify latest full CI run (run 279): backend tests, frontend build, Docker smoke, live integrations, Playwright Chromium E2E and Windows PowerShell script parsing
+- [x] Verify latest full CI run (run 302): backend tests, frontend build, Docker smoke, live MQTT/Node-RED/Influx/Grafana panel query, Linux + Windows Playwright E2E and Windows PowerShell script parsing
 - [ ] Execute `scripts/verify-windows.ps1` on the user's native Windows + Docker Desktop machine; the script is syntax-checked on a Windows CI runner, but that is not a substitute for a local Windows Docker run
 - [x] Validate live telemetry ingestion into InfluxDB, Grafana datasource health, provisioned dashboard and an actual Grafana Flux panel query (24 returned values in CI)
 - [ ] Execute Grafana panel queries and visually inspect rendered panel data in a browser session
@@ -66,7 +66,7 @@
 - [ ] Add calibrated traffic/vehicle dynamics and site-specific environmental transport models
 - [ ] Expand remaining workspace-specific controls and data interactions
 - [ ] WebGL instancing, LOD, frustum culling and measured 10k+ node rendering
-- [x] Playwright Chromium E2E tests for API readiness, dashboard rendering, workspace navigation and simulation controls (CI run 279 passed)
+- [x] Playwright Chromium E2E tests for API readiness, dashboard rendering, workspace navigation, simulation controls and traffic sensor registration (Linux + Windows CI run 302 passed)
 - [ ] Expand browser coverage to mobile/tablet viewports, accessibility audits and long-running WebGL stability
 - [ ] Load test reports at 100, 1k, 5k, 10k, 20k and 50k virtual devices
 - [ ] Production security, abuse controls, observability and public deployment verification
