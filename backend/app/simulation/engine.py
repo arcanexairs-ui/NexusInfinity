@@ -19,6 +19,9 @@ DEVICE_TYPES = {
     "energy_meter": ("power", 12.0, 5.0, "kW"),
     "flow_sensor": ("flow", 35.0, 12.0, "L/min"),
     "air_quality_sensor": ("air_quality", 42.0, 15.0, "AQI"),
+    "soil_moisture_sensor": ("soil_moisture", 48.0, 18.0, "%"),
+    "occupancy_sensor": ("occupancy", 55.0, 25.0, "%"),
+    "traffic_sensor": ("traffic_flow", 800.0, 400.0, "veh/h"),
 }
 SCENARIOS = {"normal", "anomaly_burst", "partial_outage"}
 
