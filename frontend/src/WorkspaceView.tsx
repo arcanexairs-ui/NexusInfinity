@@ -461,7 +461,7 @@ export default function WorkspaceView({ active, devices, graph, api, refresh }: 
   function downloadDataset() {
     const count = Math.max(1, Math.min(50000, Number(datasetCount) || 500));
     const rows = ['sample_id,metric,value,unit,timestamp,quality'];
-    const configs: Record<string, [number, number, string]> = { temperature: [22, 8, 'C'], humidity: [48, 18, '%'], pressure: [101.3, 7, 'kPa'], vibration: [2.4, 1.1, 'mm/s'], power: [12, 5, 'kW'], flow: [35, 12, 'L/min'] };
+    const configs: Record<string, [number, number, string]> = { temperature: [22, 8, 'C'], humidity: [48, 18, '%'], pressure: [101.3, 7, 'kPa'], vibration: [2.4, 1.1, 'mm/s'], power: [12, 5, 'kW'], flow: [35, 12, 'L/min'], air_quality: [42, 15, 'AQI'], soil_moisture: [48, 18, '%'], occupancy: [55, 25, '%'], traffic_flow: [800, 400, 'veh/h'] };
     const [base, amplitude, unit] = configs[metric] || configs.temperature;
     for (let i = 0; i < count; i++) {
       const value = base + Math.sin(i / 13) * amplitude * .35 + (Math.random() - .5) * amplitude * .08;
