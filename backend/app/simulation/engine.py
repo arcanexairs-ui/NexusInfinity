@@ -21,7 +21,7 @@ DEVICE_TYPES = {
     "air_quality_sensor": ("air_quality", 42.0, 15.0, "AQI"),
     "soil_moisture_sensor": ("soil_moisture", 48.0, 18.0, "%"),
     "occupancy_sensor": ("occupancy", 55.0, 25.0, "%"),
-    "traffic_sensor": ("traffic_flow", 800.0, 400.0, "veh/h"),
+    "traffic_sensor": ("traffic_flow", 800.0, 1500.0, "veh/h"),
 }
 SCENARIOS = {"normal", "anomaly_burst", "partial_outage"}
 
