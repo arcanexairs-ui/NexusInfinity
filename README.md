@@ -51,7 +51,7 @@ docker compose -f docker-compose.yml -f docker-compose.observability.yml --profi
 - Latest full CI run 279 passed backend, frontend, container, live MQTT → Node-RED → InfluxDB → Grafana panel-query validation, Playwright Chromium E2E and Windows PowerShell syntax checks.
 
 ## Important limitations
-The registry and rolling history can be snapshotted to SQLite when `NEXUS_DB_PATH` is configured. MQTT and InfluxDB are optional sinks. Reduced-order synthetic models cover thermal/occupancy response, energy demand, hydraulic flow, soil-water balance, rotating equipment wear and pollutant/ventilation balance; they are educational approximations, not calibrated plant models. The project is a software-only simulator and must not issue commands to physical industrial equipment. Public hosting must apply resource limits; serious fleet benchmarks should run locally.
+The registry and rolling history can be snapshotted to SQLite when `NEXUS_DB_PATH` is configured. MQTT and InfluxDB are optional sinks. Reduced-order synthetic models cover thermal/occupancy response, energy demand, hydraulic flow, soil-water balance, traffic speed-density-flow, rotating equipment wear and pollutant/ventilation balance; they are educational approximations, not calibrated plant models. The project is a software-only simulator and must not issue commands to physical industrial equipment. Public hosting must apply resource limits; serious fleet benchmarks should run locally.
 
 ## Engineering reports
 - [Implementation roadmap](docs/ROADMAP.md)
