@@ -18,10 +18,10 @@ class DomainPhysicsSimulator:
         dt = min(5.0, max(0.05, timestamp - self.last_time.get(device_id, timestamp - 1.0)))
         self.last_time[device_id] = timestamp
         state = self.state.setdefault(device_id, self._initial_state(device, timestamp))
-        phase = timestamp / 3600.0 * 2 * math.pi
+        phase = timestamp / 86400.0 * 2 * math.pi
         solar = max(0.0, math.sin(phase - math.pi / 2))
         occupancy = 0.55 + 0.35 * math.sin(timestamp / 900.0 + self._phase(location))
-        outdoor = 27.0 + 6.0 * math.sin(timestamp / 21600.0 + self._phase(location))
+        outdoor = 24.5 + 4.5 * math.sin(phase - math.pi / 2 + self._phase(location))
         if kind == "temperature_sensor":
             target = outdoor + (2.0 if "BUILD" in location else 0.0) + 1.8 * occupancy
             state["temperature"] += (target - state["temperature"]) * min(1.0, dt / 180.0)
@@ -29,12 +29,31 @@ class DomainPhysicsSimulator:
         elif kind == "humidity_sensor":
             if "AGRI" in location:
                 evap = 0.018 + 0.025 * solar
-                state["soil_moisture"] = min(0.75, max(0.12, state["soil_moisture"] - evap * dt / 3600.0 + (0.035 if scenario == "anomaly_burst" else 0.0)))
+                state["soil_moisture"] = min(0.75, max(0.12, state["soil_moisture"] - evap * dt / 3600.0 + (0.00002 * dt if scenario == "anomaly_burst" else 0.0)))
                 value = 35.0 + state["soil_moisture"] * 55.0 + 8.0 * (1.0 - solar)
             else:
                 target = 42.0 + 18.0 * (1.0 - solar) + 8.0 * (1.0 - occupancy)
                 state["humidity"] += (target - state["humidity"]) * min(1.0, dt / 240.0)
                 value = state["humidity"]
+        elif kind == "soil_moisture_sensor":
+            evapotranspiration = 0.018 + 0.025 * solar
+            irrigation = 0.00002 if scenario == "anomaly_burst" else 0.0
+            state["soil_moisture"] = min(0.75, max(0.12, state["soil_moisture"] - evapotranspiration * dt / 3600.0 + irrigation * dt))
+            value = state["soil_moisture"] * 100.0
+        elif kind == "occupancy_sensor":
+            daily_occupancy = 0.5 + 0.42 * math.sin(phase - math.pi / 2)
+            target = min(98.0, max(3.0, 8.0 + 82.0 * max(0.0, daily_occupancy)))
+            state["occupancy"] += (target - state["occupancy"]) * min(1.0, dt / 120.0)
+            value = state["occupancy"]
+        elif kind == "traffic_sensor":
+            hour = (timestamp % 86400.0) / 3600.0
+            morning_peak = math.exp(-((hour - 8.0) / 2.1) ** 2)
+            evening_peak = math.exp(-((hour - 17.5) / 2.7) ** 2)
+            target_density = 8.0 + 24.0 * morning_peak + 27.0 * evening_peak
+            state["traffic_density"] += (target_density - state["traffic_density"]) * min(1.0, dt / 180.0)
+            density = min(139.0, max(0.0, state["traffic_density"]))
+            speed_kmh = 60.0 * (1.0 - density / 140.0)
+            value = density * speed_kmh * 2.0
         elif kind == "pressure_sensor":
             # A simplified hydraulic head model: demand lowers pressure; pump recovery restores it.
             demand = 0.35 + 0.35 * occupancy
@@ -81,6 +100,8 @@ class DomainPhysicsSimulator:
             "soil_moisture": 0.48,
             "wear": 0.08,
             "pollutant": baseline,
+            "occupancy": baseline,
+            "traffic_density": 12.0,
         }
 
     def model_catalog(self) -> list[dict[str, str]]:
@@ -88,8 +109,8 @@ class DomainPhysicsSimulator:
             {"domain": "Smart Buildings", "model": "first-order thermal RC and occupancy load", "signals": "temperature, humidity, HVAC energy"},
             {"domain": "Energy Grid", "model": "diurnal generation and demand balance", "signals": "power demand and solar contribution"},
             {"domain": "Water Systems", "model": "pump head / hydraulic demand approximation", "signals": "pressure and volumetric flow"},
-            {"domain": "Agriculture", "model": "soil-water balance and evapotranspiration", "signals": "soil moisture proxy and humidity"},
+            {"domain": "Agriculture", "model": "soil-water balance and evapotranspiration", "signals": "soil moisture and humidity"},
             {"domain": "Industrial Twin", "model": "rotating equipment load and wear accumulation", "signals": "vibration"},
             {"domain": "Environmental Lab", "model": "pollutant source / ventilation balance", "signals": "air quality index proxy"},
-            {"domain": "Transportation", "model": "occupancy-driven demand proxy", "signals": "shared load and flow signals"},
+            {"domain": "Transportation", "model": "Greenshields speed-density-flow fundamental diagram with rush-hour demand", "signals": "vehicle flow (veh/h), traffic density and speed"},
         ]
