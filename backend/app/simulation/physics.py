@@ -20,7 +20,7 @@ class DomainPhysicsSimulator:
         state = self.state.setdefault(device_id, self._initial_state(device, timestamp))
         phase = timestamp / 86400.0 * 2 * math.pi
         solar = max(0.0, math.sin(phase - math.pi / 2))
-        occupancy = 0.55 + 0.35 * math.sin(timestamp / 900.0 + self._phase(location))
+        occupancy = 0.55 + 0.35 * max(0.0, math.sin(phase - (2 * math.pi * 7 / 24)))
         outdoor = 24.5 + 4.5 * math.sin(phase - math.pi / 2 + self._phase(location))
         if kind == "temperature_sensor":
             target = outdoor + (2.0 if "BUILD" in location else 0.0) + 1.8 * occupancy
@@ -84,7 +84,7 @@ class DomainPhysicsSimulator:
             value = state["pollutant"]
         else:
             value = float(device.get("telemetry", {}).get("value", 0.0))
-        return max(0.0, min(1000.0, value))
+        return max(0.0, min(5000.0 if kind == "traffic_sensor" else 1000.0, value))
 
     @staticmethod
     def _phase(location: str) -> float:
