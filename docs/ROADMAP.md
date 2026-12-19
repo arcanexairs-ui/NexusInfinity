@@ -47,21 +47,26 @@
 - [x] API and unit tests for registry, graph, scenarios, automation, limits, anomaly detection and storage
 
 ## Remaining engineering work
-- [x] Verify latest CI run after current 3D, dependency-graph and persistence changes
-- [ ] Local Windows Docker/MQTT/InfluxDB/Node-RED/EMQX end-to-end validation
-- [ ] Validate Grafana dashboards with live InfluxDB data
-- [ ] Live broker end-to-end tests for MQTT reconnect, command acknowledgements and topic ACLs
+- [x] Verify latest full CI run (run 275): backend tests, frontend build, Docker smoke, live integrations, Playwright Chromium E2E and Windows PowerShell script parsing
+- [ ] Execute `scripts/verify-windows.ps1` on the user's native Windows + Docker Desktop machine; the script is syntax-checked on a Windows CI runner, but that is not a substitute for a local Windows Docker run
+- [x] Validate live telemetry ingestion into InfluxDB and Grafana datasource health/dashboard provisioning in Docker CI
+- [ ] Execute Grafana panel queries and visually inspect rendered panel data in a browser session
+- [x] Live MQTT broker publish, Node-RED normalization/forwarding, InfluxDB live query and Grafana datasource health smoke test in CI
+- [ ] MQTT reconnect fault-injection, command acknowledgement and broker topic ACL/security tests
 - [ ] Durable relational graph model and experiment/session storage
 - [ ] InfluxDB query API and retention/downsampling policies
 - [ ] Anomaly model comparison (EWMA, Isolation Forest) with labelled evaluation data
 - [ ] Advanced predictive-maintenance feature engineering and calibrated model comparison beyond the current explainable heuristic score
 - [ ] Scenario timelines, deterministic seeds and replay
 - [ ] Typed site/zone/gateway/asset graph nodes and richer edge semantics
-- [ ] Calibrated domain physics for Energy Grid, Agriculture and Water Systems; current scenes are topology/telemetry visualizations
+- [x] Add bounded reduced-order physics for building thermal response/occupancy, energy demand, hydraulic pump/flow, agricultural soil-water balance, rotating equipment wear/vibration and pollutant/ventilation balance
+- [ ] Calibrate domain physics for Energy Grid, Agriculture and Water Systems against labelled empirical data and validate model error bounds
 - [ ] Dedicated Environmental Lab 3D twin beyond the shared graph viewport
-- [ ] Add HVAC/occupancy physics to Smart Buildings, traffic/vehicle dynamics to Transportation, and calibrated environmental transport models to Environmental Lab
+- [x] Add reduced-order HVAC/occupancy, energy-load, hydraulic, soil-water, equipment-wear and environmental pollutant/ventilation dynamics
+- [ ] Add calibrated traffic/vehicle dynamics and site-specific environmental transport models
 - [ ] Expand remaining workspace-specific controls and data interactions
 - [ ] WebGL instancing, LOD, frustum culling and measured 10k+ node rendering
-- [ ] Accessibility, responsive/mobile 3D fallbacks and browser E2E tests
+- [x] Playwright Chromium E2E tests for API readiness, dashboard rendering, workspace navigation and simulation controls (CI run 275 passed)
+- [ ] Expand browser coverage to mobile/tablet viewports, accessibility audits and long-running WebGL stability
 - [ ] Load test reports at 100, 1k, 5k, 10k, 20k and 50k virtual devices
 - [ ] Production security, abuse controls, observability and public deployment verification
