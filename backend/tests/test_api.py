@@ -196,3 +196,12 @@ def test_automation_state_action_emits_auditable_transition_and_degrades_depende
             and event["device_id"] == source["device_id"]
         )
         assert transition["payload"]["source"] == "automation"
+
+
+def test_physics_model_catalog_endpoint():
+    with TestClient(app) as client:
+        response = client.get("/api/v1/physics/models")
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["physical_actuation"] is False
+        assert len(payload["models"]) >= 6
