@@ -48,7 +48,7 @@
     "type": "function",
     "z": "nexus-telemetry-flow",
     "name": "Validate and normalize sample",
-    "func": "const sample = msg.payload;\nif (!sample || typeof sample.device_id !== 'string' || typeof sample.metric !== 'string' || typeof sample.value !== 'number') return null;\nmsg.payload = { ...sample, node_red_received_at: Date.now(), pipeline: 'nexus-node-red' };\\nmsg.topic = 'nexus/v1/integration/nodered/telemetry';\nreturn msg;",
+    "func": "const sample = msg.payload;\nif (!sample || typeof sample.device_id !== 'string' || typeof sample.metric !== 'string' || typeof sample.value !== 'number') return null;\nmsg.payload = { ...sample, node_red_received_at: Date.now(), pipeline: 'nexus-node-red' };\nmsg.topic = 'nexus/v1/integration/nodered/telemetry';\nreturn msg;",
     "outputs": 1,
     "timeout": 0,
     "noerr": 0,
