@@ -107,3 +107,19 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate live MQTT, Node-RED, InfluxDB and Grafana flow
         run: bash scripts/verify-integrations.sh
+
+  windows-script-validation:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse Windows PowerShell integration script
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path "scripts/verify-windows.ps1"), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | Format-List
+            exit 1
+          }
+          Write-Host "Windows integration script syntax is valid."
