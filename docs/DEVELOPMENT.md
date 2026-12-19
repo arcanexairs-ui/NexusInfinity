@@ -89,7 +89,7 @@ Full live integration checks (Docker Desktop must be running; services remain ru
 Set-ExecutionPolicy -Scope Process Bypass
 ./scripts/verify-windows.ps1
 ```
-The script verifies API/frontend readiness, MQTT publication, Node-RED forwarding, live InfluxDB writes, the provisioned Grafana dashboard, datasource health and an actual Grafana Flux query returning live telemetry. Linux CI runs `bash scripts/verify-integrations.sh` against a temporary Docker stack; the Windows runner also syntax-checks the PowerShell script.
+The script verifies API/frontend readiness, MQTT publication, Node-RED forwarding, live InfluxDB writes, the provisioned Grafana dashboard, datasource health and an actual Grafana Flux query returning live telemetry. Linux CI runs `bash scripts/verify-integrations.sh` against a temporary Docker stack. CI also runs the frontend build and four Chromium E2E tests on both Linux and Windows, and syntax-checks the PowerShell integration script on Windows. A full Docker Desktop integration run on a personal Windows machine remains a local verification step.
 
 ## Current engineering boundaries
 - When `NEXUS_DB_PATH` is configured, the API writes a SQLite snapshot every 10 seconds and during graceful shutdown. The Docker stack uses a named volume. Public Render free storage is ephemeral, so its snapshot is not durable across all service replacements.
