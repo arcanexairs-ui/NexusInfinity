@@ -48,7 +48,7 @@
     "type": "function",
     "z": "nexus-telemetry-flow",
     "name": "Validate and normalize sample",
-    "func": "const sample = msg.payload;\nif (!sample || typeof sample.device_id !== 'string' || typeof sample.metric !== 'string' || typeof sample.value !== 'number') return null;\nmsg.payload = { ...sample, node_red_received_at: Date.now(), pipeline: 'nexus-node-red' };\nreturn msg;",
+    "func": "const sample = msg.payload;\nif (!sample || typeof sample.device_id !== 'string' || typeof sample.metric !== 'string' || typeof sample.value !== 'number') return null;\nmsg.payload = { ...sample, node_red_received_at: Date.now(), pipeline: 'nexus-node-red' };\\nmsg.topic = 'nexus/v1/integration/nodered/telemetry';\nreturn msg;",
     "outputs": 1,
     "timeout": 0,
     "noerr": 0,
@@ -59,7 +59,8 @@
     "y": 120,
     "wires": [
       [
-        "telemetry-debug"
+        "telemetry-debug",
+        "nodered-forward"
       ]
     ]
   },
@@ -120,5 +121,18 @@
     "label": "NEXUS telemetry integration",
     "disabled": false,
     "info": "Read-only MQTT flow for inspecting virtual telemetry and event envelopes emitted by NEXUS."
+  },
+  {
+    "id": "nodered-forward",
+    "type": "mqtt out",
+    "z": "nexus-telemetry-flow",
+    "name": "Forward validated samples for integration checks",
+    "topic": "",
+    "qos": "0",
+    "retain": "false",
+    "broker": "nexus-broker",
+    "x": 790,
+    "y": 170,
+    "wires": []
   }
 ]
