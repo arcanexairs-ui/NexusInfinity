@@ -42,8 +42,14 @@ try {
   if ($datasource.status -ne "OK") { throw "Grafana cannot reach its InfluxDB datasource." }
 
   # Node-RED's flow API can be ready before its MQTT subscription has connected.
-  Write-Host "Allowing Node-RED MQTT subscription to initialize..."
-  Start-Sleep -Seconds 8
+  Write-Host "Waiting for Node-RED to confirm its MQTT broker connection..."
+  $brokerReady = $false
+  for ($attempt = 0; $attempt -lt 30; $attempt++) {
+    $nodeRedStartupLogs = docker compose logs --no-color --tail=120 nodered 2>&1 | Out-String
+    if ($nodeRedStartupLogs -match "Connected to broker") { $brokerReady = $true; break }
+    Start-Sleep -Seconds 2
+  }
+  if (-not $brokerReady) { throw ("Node-RED did not confirm its MQTT broker connection." + [Environment]::NewLine + $nodeRedStartupLogs) }
   if (Test-Path $subscriberFile) { Remove-Item $subscriberFile -Force }
   $subscriberArgs = @("compose", "exec", "-T", "mosquitto", "mosquitto_sub", "-h", "127.0.0.1", "-t", "nexus/v1/integration/nodered/telemetry", "-C", "1", "-W", "90")
   $subscriber = Start-Process -FilePath "docker" -ArgumentList ($subscriberArgs -join " ") -NoNewWindow -PassThru -RedirectStandardOutput $subscriberFile
