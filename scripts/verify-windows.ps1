@@ -66,7 +66,26 @@ try {
   }
   if (-not $liveData) { throw "InfluxDB did not retain live telemetry samples." }
 
-  Write-Host "PASS: API, frontend, MQTT, Node-RED forwarding, InfluxDB live writes, Grafana dashboard and datasource." -ForegroundColor Green
+  $grafanaQuery = @{
+    from = "now-10m"
+    to = "now"
+    queries = @(@{
+      refId = "A"
+      datasource = @{ type = "influxdb"; uid = "nexus-influx" }
+      query = 'from(bucket: "telemetry") |> range(start: -10m) |> filter(fn: (r) => r._measurement == "nexus_telemetry" and r._field == "value") |> last()'
+      queryType = "flux"
+      rawQuery = $true
+      format = "table"
+      intervalMs = 1000
+      maxDataPoints = 1000
+    })
+  } | ConvertTo-Json -Depth 10
+  $panelResult = Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/ds/query" -Headers $grafanaHeaders -ContentType "application/json" -Body $grafanaQuery
+  $frames = @($panelResult.results.A.frames)
+  if ($frames.Count -lt 1) { throw "Grafana panel query returned no live telemetry frames." }
+  Write-Host "Grafana executed a live InfluxDB telemetry query."
+
+  Write-Host "PASS: API, frontend, MQTT, Node-RED forwarding, InfluxDB live writes, Grafana dashboard, datasource and panel query." -ForegroundColor Green
   Write-Host "Open http://localhost:5173 (NEXUS), http://localhost:1880 (Node-RED), http://localhost:3000 (Grafana)."
 }
 catch {
