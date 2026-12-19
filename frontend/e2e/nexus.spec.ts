@@ -25,3 +25,15 @@ test('simulation controls update the backend-backed dashboard state', async ({ p
   await page.getByRole('button', { name: /Run simulation/i }).click();
   await expect(page.getByRole('button', { name: /Pause simulation/i })).toBeVisible({ timeout: 10_000 });
 });
+
+
+test('registers a traffic sensor through the shared device registry', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('API ONLINE')).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Device Registry' }).click();
+  await page.getByLabel('DEVICE NAME').fill('E2E traffic counter');
+  await page.getByLabel('DEVICE CLASS').selectOption('traffic_sensor');
+  await page.getByLabel('LOCATION / SITE').fill('CITY-E2E');
+  await page.getByRole('button', { name: 'Register device' }).click();
+  await expect(page.getByText('E2E traffic counter')).toBeVisible({ timeout: 10_000 });
+});
