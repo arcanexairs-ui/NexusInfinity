@@ -104,6 +104,11 @@ async def overview() -> dict[str, Any]:
     return engine.overview()
 
 
+@app.get("/api/v1/physics/models")
+async def physics_models() -> dict[str, Any]:
+    return {"models": engine.physics.model_catalog(), "classification": "reduced_order_synthetic", "physical_actuation": False}
+
+
 @app.get("/api/v1/devices")
 async def list_devices(limit: int = Query(default=100, ge=1, le=1000), offset: int = Query(default=0, ge=0)):
     return {"items": engine.list_devices(limit=limit, offset=offset), "total": engine.device_count}
