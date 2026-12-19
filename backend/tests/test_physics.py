@@ -28,7 +28,8 @@ def test_agriculture_soil_water_state_changes_with_evapotranspiration():
     assert first != second
 
 
-def test_physics_simulation_is_used_by_engine_telemetry_tick():
+def test_physics_simulation_is_used_by_engine_telemetry_tick(monkeypatch):
+    monkeypatch.setattr("app.simulation.engine.random.random", lambda: 0.5)
     engine = SimulationEngine()
     device = next(iter(engine.devices.values()))
     emitted = engine.tick()
