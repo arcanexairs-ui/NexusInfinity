@@ -62,7 +62,7 @@ async def lifespan(_: FastAPI):
         influx_store.close()
 
 
-app = FastAPI(title="NEXUS Infinity API", description="Shared virtual infrastructure and IoT simulation API.", version="0.2.0")
+app = FastAPI(title="NEXUS Infinity API", description="Shared virtual infrastructure and IoT simulation API.", version="0.2.0", lifespan=lifespan)
 cors_origins = [origin.strip() for origin in os.getenv("CORS_ORIGINS", "*").split(",") if origin.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=cors_origins, allow_credentials=False, allow_methods=["GET", "POST", "PATCH", "OPTIONS"], allow_headers=["*"])
 
