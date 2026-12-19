@@ -9,6 +9,12 @@ services:
       - mosquitto_data:/mosquitto/data
       - mosquitto_log:/mosquitto/log
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_pub -h 127.0.0.1 -p 1883 -t nexus/healthcheck -m ok || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
 
   api:
     image: nexus-infinity-api:local
@@ -22,7 +28,8 @@ services:
     volumes:
       - nexus_data:/app/data
     depends_on:
-      - mosquitto
+      mosquitto:
+        condition: service_healthy
 
   frontend:
     image: nexus-infinity-frontend:local
@@ -47,7 +54,8 @@ services:
       - nodered_data:/data
       - ./infrastructure/nodered/nexus-flows.json:/data/flows.json:ro
     depends_on:
-      - mosquitto
+      mosquitto:
+        condition: service_healthy
     restart: unless-stopped
 
   influxdb:
