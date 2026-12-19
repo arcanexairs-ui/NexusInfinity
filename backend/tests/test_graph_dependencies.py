@@ -35,3 +35,23 @@ def test_dependency_cycles_are_rejected():
     assert engine.get_device(second["device_id"])["dependency_state"] == "degraded"
     engine.set_device_state(first["device_id"], "online")
     assert engine.get_device(second["device_id"])["dependency_state"] == "healthy"
+
+
+def test_partial_outage_scenario_records_transitions_and_propagates_dependencies(monkeypatch):
+    engine = SimulationEngine()
+    source = engine.create_device({"name": "Scenario upstream"})
+    target = engine.create_device({"name": "Scenario downstream"})
+    engine.connect_devices(source["device_id"], target["device_id"])
+    engine.set_scenario("partial_outage")
+    monkeypatch.setattr("app.simulation.engine.random.random", lambda: 0.0)
+
+    engine.tick()
+
+    assert engine.get_device(source["device_id"])["status"] == "offline"
+    assert engine.get_device(target["device_id"])["dependency_state"] == "degraded"
+    transitions = [
+        event for event in engine.recent_events(50)
+        if event["event_type"] == "device.state_changed"
+    ]
+    assert transitions
+    assert all(event["payload"]["source"] == "scenario" for event in transitions)
