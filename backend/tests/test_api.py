@@ -205,3 +205,13 @@ def test_physics_model_catalog_endpoint():
         payload = response.json()
         assert payload["physical_actuation"] is False
         assert len(payload["models"]) >= 6
+
+
+def test_fastapi_lifespan_initializes_optional_integrations(monkeypatch):
+    from app.main import influx_store, mqtt_bridge
+
+    started = []
+    monkeypatch.setattr(mqtt_bridge, "start", lambda: started.append("mqtt"))
+    monkeypatch.setattr(influx_store, "start", lambda: started.append("influx"))
+    with TestClient(app):
+        assert started == ["mqtt", "influx"]
