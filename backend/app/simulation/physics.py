@@ -106,10 +106,10 @@ class DomainPhysicsSimulator:
 
     def model_catalog(self) -> list[dict[str, str]]:
         return [
-            {"domain": "Smart Buildings", "model": "first-order thermal RC and occupancy load", "signals": "temperature, humidity, HVAC energy"},
+            {"domain": "Smart Buildings", "model": "first-order thermal RC, occupancy schedule and HVAC demand coupling", "signals": "temperature, humidity, occupancy and power"},
             {"domain": "Energy Grid", "model": "diurnal generation and demand balance", "signals": "power demand and solar contribution"},
             {"domain": "Water Systems", "model": "pump head / hydraulic demand approximation", "signals": "pressure and volumetric flow"},
-            {"domain": "Agriculture", "model": "soil-water balance and evapotranspiration", "signals": "soil moisture and humidity"},
+            {"domain": "Agriculture", "model": "soil-water balance, evapotranspiration and synthetic irrigation response", "signals": "soil moisture and humidity"},
             {"domain": "Industrial Twin", "model": "rotating equipment load and wear accumulation", "signals": "vibration"},
             {"domain": "Environmental Lab", "model": "pollutant source / ventilation balance", "signals": "air quality index proxy"},
             {"domain": "Transportation", "model": "Greenshields speed-density-flow fundamental diagram with rush-hour demand", "signals": "vehicle flow (veh/h), traffic density and speed"},
