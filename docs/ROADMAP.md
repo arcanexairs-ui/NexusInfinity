@@ -59,7 +59,7 @@
 - [ ] Advanced predictive-maintenance feature engineering and calibrated model comparison beyond the current explainable heuristic score
 - [ ] Scenario timelines, deterministic seeds and replay
 - [ ] Typed site/zone/gateway/asset graph nodes and richer edge semantics
-- [x] Add bounded reduced-order physics for building thermal response/occupancy, energy demand, hydraulic pump/flow, agricultural soil-water balance, rotating equipment wear/vibration and pollutant/ventilation balance
+- [x] Add bounded reduced-order physics for building thermal response/occupancy, energy demand, hydraulic pump/flow, agricultural soil-water balance, Greenshields traffic flow with rush-hour demand, rotating equipment wear/vibration and pollutant/ventilation balance
 - [ ] Calibrate domain physics for Energy Grid, Agriculture and Water Systems against labelled empirical data and validate model error bounds
 - [ ] Dedicated Environmental Lab 3D twin beyond the shared graph viewport
 - [x] Add reduced-order HVAC/occupancy, energy-load, hydraulic, soil-water, equipment-wear and environmental pollutant/ventilation dynamics
