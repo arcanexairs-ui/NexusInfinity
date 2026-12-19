@@ -6,8 +6,32 @@ $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
 Write-Host "NEXUS Infinity Windows integration verification" -ForegroundColor Cyan
-docker version | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Docker Desktop is not running or the Docker CLI is unavailable." }
+
+# Fail early with a useful, Windows-specific message instead of the raw
+# "docker is not recognized" PowerShell error.
+$dockerCommand = Get-Command docker -ErrorAction SilentlyContinue
+if (-not $dockerCommand) {
+  $desktopExe = Join-Path $env:ProgramFiles "Docker\Docker\Docker Desktop.exe"
+  if (Test-Path $desktopExe) {
+    throw "Docker Desktop is installed but the Docker CLI is not on PATH. Close and reopen PowerShell (or add '$env:ProgramFiles\Docker\resources\bin' to PATH), then run this script again."
+  }
+  throw "Docker is not installed or its CLI is unavailable. Install Docker Desktop for Windows from https://www.docker.com/products/docker-desktop/, finish its setup, restart Windows if requested, open Docker Desktop and wait until it says Engine running, then close and reopen PowerShell. This script has not changed or deleted any project files."
+}
+
+try {
+  docker version | Out-Null
+  if ($LASTEXITCODE -ne 0) {
+    throw "Docker CLI was found, but the Docker Engine is not running. Open Docker Desktop, wait until it says Engine running, then rerun this script."
+  }
+  docker compose version | Out-Null
+  if ($LASTEXITCODE -ne 0) {
+    throw "Docker Compose v2 is unavailable. Update Docker Desktop, then rerun this script."
+  }
+}
+catch {
+  throw "Docker preflight failed: $($_.Exception.Message)"
+}
+
 $compose = @("compose", "-f", "docker-compose.yml", "-f", "docker-compose.observability.yml", "--profile", "integration", "--profile", "observability", "up", "-d")
 if (-not $SkipBuild) { $compose += "--build" }
 docker @compose
